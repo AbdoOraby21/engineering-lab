@@ -61,55 +61,20 @@ function renderFooter(lang: 'en' | 'ar', settings: PublicSettingsDto) {
   );
 }
 
-function creditLink(settings: PublicSettingsDto): HTMLAnchorElement | undefined {
-  return (screen.getAllByRole('link') as HTMLAnchorElement[]).find((l) => l.getAttribute('href') === settings.credit.url);
-}
-
-describe('Footer credit', () => {
+describe('Footer developer signature', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
   });
 
-  it('renders the credit link in English with correct href/target/rel', async () => {
-    await i18n.changeLanguage('en');
-    const settings = settingsWith({
-      enabled: true,
-      nameAr: 'عبدالرحمن عرابي',
-      nameEn: 'Abdelrahman Oraby',
-      url: 'https://abdo-oraby.myftp.org',
-    });
-    renderFooter('en', settings);
+  it.each(['en', 'ar'] as const)('is always shown in English (%s)', async (lang) => {
+    await i18n.changeLanguage(lang);
+    renderFooter(lang, settingsWith({ enabled: false, nameAr: 'x', nameEn: 'x', url: 'https://example.com' }));
 
-    const link = creditLink(settings);
-    expect(link).toBeDefined();
-    expect(link!.textContent).toContain('Abdelrahman');
-    expect(link!.getAttribute('target')).toBe('_blank');
-    expect(link!.getAttribute('rel')).toContain('noopener');
-    expect(link!.getAttribute('rel')).toContain('noreferrer');
-  });
-
-  it('renders the credit link in Arabic', async () => {
-    await i18n.changeLanguage('ar');
-    const settings = settingsWith({
-      enabled: true,
-      nameAr: 'عبدالرحمن عرابي',
-      nameEn: 'Abdelrahman Oraby',
-      url: 'https://abdo-oraby.myftp.org',
-    });
-    renderFooter('ar', settings);
-
-    const link = creditLink(settings);
-    expect(link).toBeDefined();
-    expect(link!.textContent).toContain('عرابي');
-    expect(link!.getAttribute('target')).toBe('_blank');
-  });
-
-  it('hides the credit when disabled', async () => {
-    await i18n.changeLanguage('en');
-    const settings = settingsWith({ enabled: false, nameAr: 'x', nameEn: 'x', url: 'https://example.com' });
-    renderFooter('en', settings);
-
-    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).not.toContain('https://example.com');
+    const link = screen.getByRole('link', { name: 'Abdelrahman Oraby — portfolio' });
+    expect(link.getAttribute('href')).toBe('https://abdo-oraby.myftp.org');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(screen.getByText('Designed & Developed by')).toBeTruthy();
   });
 });

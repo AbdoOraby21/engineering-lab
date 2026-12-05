@@ -116,7 +116,7 @@ export async function jsonLdOrganization(): Promise<object> {
     logo: await resolveLogoUrl(),
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: '+20 100 000 0000',
+      telephone: '+20 113 190 0306',
       contactType: 'customer service',
       availableLanguage: ['ar', 'en'],
     },

@@ -24,7 +24,7 @@ Variables prefixed `VITE_` are exposed to the browser; all others are **only ava
 | `SMTP_PASS` | API — SMTP authentication password | `your-smtp-password` | No |
 | `SMTP_SECURE` | API — SMTP TLS flag | `true`/`false` | No (default: `false`) |
 | `MAIL_FROM` | API — sender address in emails | `Engineering Lab <no-reply@engineering-lab.com>` | No |
-| `STORE_EMAIL` | API + docs — general support email | `support@engineeringlab.eg` | No |
+| `STORE_EMAIL` | API + docs — general support email | `support@engineering-lab.com` | No |
 | `ADMIN_NAME` | API + admin surfaces | `Engineering Lab Admin` | No |
 | `ADMIN_EMAIL` | API — admin contact (optional) | `admin@engineering-lab.com` | No |
 | `ADMIN_PASSWORD` | API — admin initial password (optional) | `InitialPass123` | No (min 8 chars) |

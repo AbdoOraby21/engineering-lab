@@ -25,7 +25,7 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_SECURE: boolFromEnv.default(false),
   MAIL_FROM: z.string().default('Engineering Lab <no-reply@engineering-lab.local>'),
-  STORE_EMAIL: z.string().email().default('support@engineeringlab.eg'),
+  STORE_EMAIL: z.string().email().default('support@engineering-lab.com'),
   ADMIN_NAME: z.string().default('Engineering Lab Admin'),
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),

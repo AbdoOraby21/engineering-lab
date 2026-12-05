@@ -248,11 +248,11 @@ export default function SupportPage() {
             <ul className="space-y-3 text-sm text-muted">
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 shrink-0 text-brand" />
-                support@engineering-lab.local
+                <span dir="ltr">support@engineering-lab.com</span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 shrink-0 text-brand" />
-                <span dir="ltr">+20 100 000 0000</span>
+                <span dir="ltr">+20 113 190 0306</span>
               </li>
               <li className="flex items-center gap-3">
                 <Clock className="h-4 w-4 shrink-0 text-brand" />

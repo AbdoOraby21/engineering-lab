@@ -286,9 +286,9 @@ export const seedPages: SeedPage[] = [
 export const seedSettings: SeedSetting[] = [
   { key: 'store.name', value: 'Engineering Lab' },
   { key: 'store.nameAr', value: 'Engineering Lab' },
-  { key: 'contact.phone', value: '+20 100 000 0000' },
-  { key: 'contact.email', value: 'support@engineeringlab.eg' },
-  { key: 'contact.whatsapp', value: '+20 100 000 0000' },
+  { key: 'contact.phone', value: '+20 113 190 0306' },
+  { key: 'contact.email', value: 'support@engineering-lab.com' },
+  { key: 'contact.whatsapp', value: '+20 113 190 0306' },
   { key: 'contact.addressAr', value: 'القاهرة، مصر' },
   { key: 'contact.addressEn', value: 'Cairo, Egypt' },
   { key: 'contact.hoursAr', value: 'السبت - الخميس، 10 صباحًا - 7 مساءً' },

@@ -231,8 +231,7 @@
     "contact": "Contact",
     "payments": "Payment methods",
     "rights": "All rights reserved",
-    "madeIn": "Made with care in Egypt",
-    "creditPrefix": "Designed & developed by"
+    "madeIn": "Made with care in Egypt"
   },
   "about": {
     "badge": "",
@@ -629,7 +628,7 @@
     "createdAt": "Created at",
     "settings": {
       "title": "Store Settings",
-      "subtitle": "Manage store identity, contact details, social links and footer credit. Changes appear on the storefront immediately.",
+      "subtitle": "Manage store identity, contact details and social links. Changes appear on the storefront immediately.",
       "save": "Save changes",
       "saving": "Saving…",
       "reset": "Reset",
@@ -651,11 +650,6 @@
         "hoursAr": "Working hours (Arabic)",
         "hoursEn": "Working hours (English)",
         "socialLinks": "Social links",
-        "credit": "Footer credit",
-        "creditEnabled": "Show credit in footer",
-        "creditNameAr": "Credit name (Arabic)",
-        "creditNameEn": "Credit name (English)",
-        "creditUrl": "Credit URL (portfolio)",
         "titleEn": "Title (English)",
         "titleAr": "Title (Arabic)"
       }
