@@ -38,10 +38,6 @@ type FormValues = {
   'social.x': string;
   'social.linkedin': string;
   'social.telegram': string;
-  'site.credit.enabled': boolean;
-  'site.credit.nameAr': string;
-  'site.credit.nameEn': string;
-  'site.credit.url': string;
 };
 
 const optionalUrl = () => z.string().trim().url('Enter a valid URL').optional().or(z.literal(''));
@@ -71,10 +67,6 @@ function buildSchema(t: ReturnType<typeof useTranslation>['t']) {
     'social.x': optionalUrl(),
     'social.linkedin': optionalUrl(),
     'social.telegram': optionalUrl(),
-    'site.credit.enabled': z.boolean(),
-    'site.credit.nameAr': z.string().trim().min(1, t('admin.settings.fields.creditNameAr')).max(80).optional(),
-    'site.credit.nameEn': z.string().trim().min(1, t('admin.settings.fields.creditNameEn')).max(80).optional(),
-    'site.credit.url': z.string().trim().url(t('admin.settings.fields.creditUrl')),
   });
 }
 
@@ -100,10 +92,6 @@ const DEFAULT_FORM: FormValues = {
   'social.x': '',
   'social.linkedin': '',
   'social.telegram': '',
-  'site.credit.enabled': true,
-  'site.credit.nameAr': '',
-  'site.credit.nameEn': '',
-  'site.credit.url': '',
 };
 
 function flatten(values: FormValues): Record<string, unknown> {
@@ -128,23 +116,11 @@ function flatten(values: FormValues): Record<string, unknown> {
     'contact.hoursAr': values['contact.hoursAr'],
     'contact.hoursEn': values['contact.hoursEn'],
     'social.links': Object.keys(socialLinks).length > 0 ? socialLinks : {},
-    'site.credit': {
-      enabled: values['site.credit.enabled'],
-      nameAr: values['site.credit.nameAr'],
-      nameEn: values['site.credit.nameEn'],
-      url: values['site.credit.url'],
-    },
   };
 }
 
 function unflatten(raw: Record<string, unknown> | undefined): FormValues {
   const social = (raw?.['social.links'] as Record<string, string> | undefined) ?? {};
-  const credit = raw?.['site.credit'] as {
-    enabled?: boolean;
-    nameAr?: string;
-    nameEn?: string;
-    url?: string;
-  } | undefined;
   return {
     ...DEFAULT_FORM,
     'store.name': String(raw?.['store.name'] ?? ''),
@@ -168,10 +144,6 @@ function unflatten(raw: Record<string, unknown> | undefined): FormValues {
     'social.x': social.x ?? '',
     'social.linkedin': social.linkedin ?? '',
     'social.telegram': social.telegram ?? '',
-    'site.credit.enabled': credit?.enabled ?? true,
-    'site.credit.nameAr': String(credit?.nameAr ?? ''),
-    'site.credit.nameEn': String(credit?.nameEn ?? ''),
-    'site.credit.url': String(credit?.url ?? ''),
   };
 }
 
@@ -191,7 +163,6 @@ export default function SettingsPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
-    watch,
   } = useForm<FormValues>({
     resolver: zodResolver(schema()),
     defaultValues: DEFAULT_FORM,
@@ -211,8 +182,6 @@ export default function SettingsPage() {
   const onSubmit = handleSubmit(async (values) => {
     await saveMutation.mutateAsync(values);
   });
-
-  const creditEnabled = watch('site.credit.enabled');
 
   // ---------------------------------------------------------------------------
   // Pages CMS hooks (kept unconditional to satisfy the rules of hooks)
@@ -397,33 +366,6 @@ export default function SettingsPage() {
                   <FieldError message={errors[`social.${key}`]?.message} />
                 </div>
               ))}
-            </div>
-            <div className="col-span-full pt-3 border-t border-line">
-              <div className="flex items-center gap-2 text-sm font-semibold text-content">
-                <input id="credit-enabled" type="checkbox" {...register('site.credit.enabled')} className="rounded border-brand text-brand focus:ring-brand" />
-                <label htmlFor="credit-enabled" className="label cursor-pointer">
-                  {t('admin.settings.fields.creditEnabled')}
-                </label>
-              </div>
-              {creditEnabled ? (
-                <div className="grid gap-3 md:grid-cols-3 mt-3">
-                  <div>
-                    <label className="label">{t('admin.settings.fields.creditNameAr')}</label>
-                    <input {...register('site.credit.nameAr')} className="input" />
-                    <FieldError message={errors['site.credit.nameAr']?.message} />
-                  </div>
-                  <div>
-                    <label className="label">{t('admin.settings.fields.creditNameEn')}</label>
-                    <input {...register('site.credit.nameEn')} className="input" />
-                    <FieldError message={errors['site.credit.nameEn']?.message} />
-                  </div>
-                  <div>
-                    <label className="label">{t('admin.settings.fields.creditUrl')}</label>
-                    <input {...register('site.credit.url')} className="input" placeholder="https://..." />
-                    <FieldError message={errors['site.credit.url']?.message} />
-                  </div>
-                </div>
-              ) : null}
             </div>
             <div className="col-span-full flex justify-end gap-2 pt-4 border-t border-line">
               <button

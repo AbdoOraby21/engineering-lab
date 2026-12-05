@@ -6,6 +6,7 @@ import { listCategories } from '../../lib/catalogApi';
 import { useSiteSettings, DEFAULT_SITE_SETTINGS } from '../../hooks/useSiteSettings';
 import { getCurrentLang, pick } from '../../lib/localized';
 import Logo from './Logo';
+import DevCredit from './DevCredit';
 
 export default function Footer() {
   const { t } = useTranslation();
@@ -109,11 +110,11 @@ export default function Footer() {
           <ul className="space-y-3 text-sm text-muted">
             <li className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-brand" />
-              <span dir="ltr">{settings?.contactEmail ?? 'support@engineeringlab.eg'}</span>
+              <span dir="ltr">{settings?.contactEmail ?? 'support@engineering-lab.com'}</span>
             </li>
             <li className="flex items-center gap-2">
               <Phone className="h-4 w-4 text-brand" />
-              <span dir="ltr">{settings?.contactPhone ?? '+20 100 000 0000'}</span>
+              <span dir="ltr">{settings?.contactPhone ?? '+20 113 190 0306'}</span>
             </li>
             <li className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-brand" />
@@ -148,19 +149,7 @@ export default function Footer() {
           </div>
           <p>{t('footer.madeIn')}</p>
         </div>
-        {settings.credit.enabled && (
-          <div className="container-page flex flex-col items-center gap-1 border-t border-line py-6 text-center">
-            <span className="text-xs text-muted">{t('footer.creditPrefix')}</span>
-            <a
-              href={settings.credit.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xl font-bold text-brand transition hover:underline hover:underline-offset-4"
-            >
-              {currentLang === 'ar' ? settings.credit.nameAr : settings.credit.nameEn}
-            </a>
-          </div>
-        )}
+        <DevCredit />
       </div>
     </footer>
   );
