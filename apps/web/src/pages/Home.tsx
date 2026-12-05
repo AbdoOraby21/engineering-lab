@@ -49,6 +49,8 @@ const categoryIcons: Record<string, IconComponent> = {
   'cables-connectors': CablesIcon,
 };
 
+const heroPhotos = ['/images/hero/hero-1.webp', '/images/hero/hero-2.webp'];
+
 const trustItems: Array<{
   key: 'secure' | 'returns' | 'support' | 'quality';
   icon: IconComponent;
@@ -105,6 +107,8 @@ export default function HomePage() {
     staleTime: 60_000,
   });
 
+  const [photoIndex, setPhotoIndex] = useState(0);
+
   const banners = useMemo(() => bannersQuery.data ?? [], [bannersQuery.data]);
   const activeBanner = banners[bannerIndex] ?? banners[0];
   const rootCategories = (categoriesQuery.data ?? []).filter((category) => !category.parentId);
@@ -124,6 +128,18 @@ export default function HomePage() {
     const image = new Image();
     image.src = first;
   }, [banners]);
+
+  const bannerImage = activeBanner?.imageUrl;
+
+  useEffect(() => {
+    if (bannerImage) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(
+      () => setPhotoIndex((index) => (index + 1) % heroPhotos.length),
+      6000,
+    );
+    return () => window.clearInterval(timer);
+  }, [bannerImage]);
 
   function bannerTitle(banner: { titleAr: string; titleEn: string }): string {
     return currentLang === 'en' ? banner.titleEn : banner.titleAr;
@@ -172,8 +188,19 @@ export default function HomePage() {
           aria-hidden="true"
         />
         <div className="hero-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
-        <div className="container-page relative grid items-center gap-8 py-10 sm:py-14 lg:min-h-[420px] lg:grid-cols-2 lg:gap-12 lg:py-12">
-          <div className="relative z-10 text-start">
+        {/* The default photos keep their empty space on the left, so the text stays there in both languages. */}
+        <div
+          dir={bannerImage ? undefined : 'ltr'}
+          className={
+            bannerImage
+              ? 'container-page relative grid items-center gap-8 py-10 sm:py-14 lg:min-h-[420px] lg:grid-cols-2 lg:gap-12 lg:py-12'
+              : 'container-page relative flex flex-col gap-8 py-10 sm:py-14 lg:min-h-[max(460px,25vw)] lg:justify-center lg:py-12'
+          }
+        >
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className={`relative z-10 text-start ${bannerImage ? '' : 'lg:w-[44%]'}`}
+          >
             <span className="inline-block rounded-full border border-brand/30 bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
               {t('home.heroBadge')}
             </span>
@@ -219,18 +246,40 @@ export default function HomePage() {
             ) : null}
           </div>
 
-          <div className="relative z-10 mx-auto w-full max-w-[640px] lg:max-w-none">
-            <img
-              src={activeBanner?.imageUrl || '/images/hero/hero-components.svg'}
-              alt={activeBanner ? bannerTitle(activeBanner) : ''}
-              loading="eager"
-              fetchPriority="high"
-              width={880}
-              height={370}
-              className="h-auto w-full object-contain [mask-image:radial-gradient(ellipse_at_center,#000_55%,transparent_100%)]"
-            />
-          </div>
+          {bannerImage ? (
+            <div className="relative z-10 mx-auto w-full max-w-[640px] lg:max-w-none">
+              <img
+                src={bannerImage}
+                alt={activeBanner ? bannerTitle(activeBanner) : ''}
+                loading="eager"
+                fetchPriority="high"
+                width={880}
+                height={370}
+                className="h-auto w-full object-contain [mask-image:radial-gradient(ellipse_at_center,#000_55%,transparent_100%)]"
+              />
+            </div>
+          ) : null}
         </div>
+        {bannerImage ? null : (
+          <div
+            className="pointer-events-none relative aspect-[1220/512] w-full lg:absolute lg:inset-x-0 lg:bottom-0 lg:aspect-[2064/512]"
+            aria-hidden="true"
+          >
+            {heroPhotos.map((src, index) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                width={2064}
+                height={512}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                className={`absolute inset-0 h-full w-full object-cover object-right transition-opacity duration-1000 [mask-image:linear-gradient(to_bottom,transparent,#000_18%)] ${
+                  index === photoIndex ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {stripQuery.data && stripQuery.data.length > 0 ? (
