@@ -95,8 +95,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Optional repository variables (Settings > Secrets and variables > Actions > Variables).
-      API_URL: ${{ vars.API_URL || 'https://engineering-lab-api.onrender.com' }}
-      WEB_URL: ${{ vars.WEB_URL }}
+      API_URL: ${{ vars.API_URL || 'https://api-abdo-oraby-s-projects.vercel.app' }}
+      WEB_URL: ${{ vars.WEB_URL || 'https://web-jade-gamma-87.vercel.app' }}
     steps:
       - name: Wait for deploy propagation
         run: sleep 60

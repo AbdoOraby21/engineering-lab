@@ -59,12 +59,14 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
+// Missing Cloudinary credentials must not take the whole store down: only
+// uploads need them, and the Cloudinary driver rejects those on its own.
 if (
   env.STORAGE_DRIVER === 'cloudinary' &&
   (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET)
 ) {
-  throw new Error(
-    'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are required when STORAGE_DRIVER=cloudinary',
+  console.warn(
+    'STORAGE_DRIVER=cloudinary but CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY or CLOUDINARY_API_SECRET is missing; uploads will fail',
   );
 }
 

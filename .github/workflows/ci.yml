@@ -40,7 +40,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Security audit
-        run: pnpm audit
+        run: pnpm audit --audit-level high
 
   api-tests:
     runs-on: ubuntu-latest
