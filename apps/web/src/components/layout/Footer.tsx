@@ -145,23 +145,22 @@ export default function Footer() {
             <p className="text-left sm:text-start">
               © {year} {t('common.appName')} — {t('footer.rights')}
             </p>
-            {settings.credit.enabled && (
-              <p className="flex items-center gap-1.5">
-                <span>{t('footer.creditPrefix')}</span>
-                <a
-                  href={settings.credit.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted hover:text-brand transition underline underline-offset-2"
-                  dir="ltr"
-                >
-                  {currentLang === 'ar' ? settings.credit.nameAr : settings.credit.nameEn}
-                </a>
-              </p>
-            )}
           </div>
           <p>{t('footer.madeIn')}</p>
         </div>
+        {settings.credit.enabled && (
+          <div className="container-page flex flex-col items-center gap-1 border-t border-line py-6 text-center">
+            <span className="text-xs text-muted">{t('footer.creditPrefix')}</span>
+            <a
+              href={settings.credit.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xl font-bold text-brand transition hover:underline hover:underline-offset-4"
+            >
+              {currentLang === 'ar' ? settings.credit.nameAr : settings.credit.nameEn}
+            </a>
+          </div>
+        )}
       </div>
     </footer>
   );

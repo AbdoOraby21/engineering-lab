@@ -89,7 +89,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
-      <div className="container-page flex h-16 items-center gap-3 sm:h-[72px] lg:gap-6">
+      <div className="container-page flex h-16 items-center gap-2 max-sm:px-3 sm:h-[72px] sm:gap-3 lg:gap-6">
         <Logo size="lg" />
 
         <form
@@ -100,7 +100,7 @@ export default function Header() {
           <SearchAutocomplete id="header-search" value={query} onChange={setQuery} onSubmit={submitSearch} />
         </form>
 
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-1 min-[430px]:gap-2 max-[429px]:[&_.icon-btn]:w-9 max-[429px]:[&_button]:px-2">
           <LanguageSwitcher />
           <div className="hidden sm:block">
             <ThemeToggle />
@@ -118,8 +118,8 @@ export default function Header() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/15 text-brand">
                   <UserRound className="h-3.5 w-3.5" />
                 </span>
-                <span className="hidden max-w-[7rem] truncate sm:inline">{user.name}</span>
-                <ChevronDown className="h-4 w-4 text-muted" />
+                <span className="hidden max-w-[7rem] truncate lg:inline">{user.name}</span>
+                <ChevronDown className="h-4 w-4 text-muted max-[359px]:hidden" />
               </button>
               {userMenuOpen ? (
                 <div
@@ -170,7 +170,7 @@ export default function Header() {
               ) : null}
             </div>
           ) : (
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <Link
                 to={`/${currentLang}/login`}
                 className="btn-secondary h-10 whitespace-nowrap px-4 py-0 text-sm"
@@ -188,7 +188,7 @@ export default function Header() {
 
           <Link
             to={`/${currentLang}/compare`}
-            className="icon-btn relative"
+            className={`icon-btn relative ${isAuthenticated ? 'max-[429px]:hidden' : ''}`}
             aria-label={t('compare.title')}
           >
             <GitCompareArrows className="h-4 w-4" />
@@ -229,7 +229,7 @@ export default function Header() {
         </div>
       </div>
 
-      <form role="search" onSubmit={handleSearchSubmit} className="pb-3 sm:hidden">
+      <form role="search" onSubmit={handleSearchSubmit} className="container-page pb-3 max-sm:px-3 sm:hidden">
         <SearchAutocomplete id="mobile-search" value={query} onChange={setQuery} onSubmit={submitSearch} />
       </form>
 
