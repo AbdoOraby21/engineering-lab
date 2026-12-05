@@ -30,7 +30,7 @@ export default function LanguageSwitcher() {
       aria-label={t('common.language')}
     >
       <Globe className="h-4 w-4" />
-      <span className="hidden sm:inline">{target === 'ar' ? t('common.arabic') : t('common.english')}</span>
+      <span className="hidden md:inline">{target === 'ar' ? t('common.arabic') : t('common.english')}</span>
     </button>
   );
 }

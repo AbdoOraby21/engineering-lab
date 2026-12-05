@@ -14,13 +14,13 @@ interface LogoProps {
 const EMBLEM_CLASSES: Record<LogoSize, string> = {
   sm: 'h-9 w-9',
   md: 'h-12 w-12',
-  lg: 'h-10 w-10 sm:h-12 sm:w-12',
+  lg: 'h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-12 sm:w-12',
 };
 
 const TITLE_CLASSES: Record<LogoSize, string> = {
   sm: 'text-base whitespace-nowrap',
   md: 'text-xl whitespace-nowrap',
-  lg: 'text-sm leading-tight sm:text-xl sm:leading-none sm:whitespace-nowrap',
+  lg: 'text-[13px] leading-tight min-[430px]:text-sm sm:text-xl sm:leading-none sm:whitespace-nowrap',
 };
 
 const TAGLINE_CLASSES: Record<LogoSize, string> = {
@@ -32,7 +32,7 @@ const TAGLINE_CLASSES: Record<LogoSize, string> = {
 const TEXT_VISIBILITY: Record<LogoSize, string> = {
   sm: 'block',
   md: 'block',
-  lg: 'hidden min-[380px]:block',
+  lg: 'block w-min sm:w-auto',
 };
 
 export function LogoEmblem({ className = 'h-12 w-12' }: { className?: string }) {
@@ -80,7 +80,7 @@ export default function Logo({ showText = true, className = '', size = 'md' }: L
   return (
     <Link
       to={`/${target}`}
-      className={`group flex shrink-0 items-center gap-3 ${className}`}
+      className={`group flex shrink-0 items-center gap-2 sm:gap-3 ${className}`}
       aria-label={t('common.appName')}
     >
       <span className="relative flex shrink-0 items-center">
