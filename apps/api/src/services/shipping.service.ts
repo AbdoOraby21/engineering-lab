@@ -16,15 +16,32 @@ export async function getShippingZones(): Promise<ShippingZoneDto[]> {
   }));
 }
 
+export function normalizeGovernorate(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ');
+}
+
 export async function getShippingFee(governorate: string): Promise<{
   zone: ShippingZoneDto | null;
   feeEgp: number;
   estimatedDaysMin: number;
   estimatedDaysMax: number;
 }> {
-  const zone = await prisma.shippingZone.findFirst({
+  let zone = await prisma.shippingZone.findFirst({
     where: { governorate, isActive: true },
   });
+  if (!zone) {
+    // Addresses are free text, so tolerate spelling variants such as "اسيوط" vs "أسيوط".
+    const wanted = normalizeGovernorate(governorate);
+    const zones = await prisma.shippingZone.findMany({ where: { isActive: true } });
+    zone = zones.find((candidate) => normalizeGovernorate(candidate.governorate) === wanted) ?? null;
+  }
   if (!zone) {
     return { zone: null, feeEgp: 0, estimatedDaysMin: 1, estimatedDaysMax: 3 };
   }

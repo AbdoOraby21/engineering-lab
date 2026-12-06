@@ -451,6 +451,8 @@
     "chooseAddress": "Please choose a delivery address",
     "choosePayment": "Please choose a payment method",
     "placeFailed": "Failed to place order",
+    "verifyEmailFirst": "Please verify your email before placing an order",
+    "tooManyAttempts": "Too many attempts, wait a minute and try again",
     "addressSaveFailed": "Failed to save address",
     "couponInvalid": "Invalid or unavailable coupon",
     "applying": "Applying…",

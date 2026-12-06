@@ -15,6 +15,7 @@ import { listAddressesRequest } from '../lib/authApi';
 import SeoHead from '../components/SeoHead';
 import { syncCartToServer } from '../lib/cartSync';
 import { useCartStore } from '../stores/cart.store';
+import { getApiError } from '../lib/api';
 import { useAuthStore } from '../stores/auth.store';
 import { useUiStore } from '../stores/ui.store';
 
@@ -92,7 +93,18 @@ export default function CheckoutPage() {
       void queryClient.invalidateQueries({ queryKey: ['cart'] });
       navigate(`/${currentLang}/orders/${order.orderNumber}/pay`);
     },
-    onError: () => addToast(t('checkout.placeFailed'), 'error'),
+    onError: (error) => {
+      const { code, message, status } = getApiError(error);
+      const reason =
+        status === 403
+          ? t('checkout.verifyEmailFirst')
+          : status === 429
+            ? t('checkout.tooManyAttempts')
+            : status && status < 500 && message
+              ? message
+              : '';
+      addToast(reason ? `${t('checkout.placeFailed')}: ${reason}` : `${t('checkout.placeFailed')} (${code})`, 'error');
+    },
   });
 
   const shippingFee = summaryQuery.data?.shippingFee ?? 0;
