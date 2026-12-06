@@ -318,7 +318,7 @@ export default function CheckoutPage() {
                 placeholder={t('checkout.couponPlaceholder')}
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-lg border border-line bg-white text-sm"
+                className="input flex-1"
               />
               <button
                 type="button"

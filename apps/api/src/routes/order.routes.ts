@@ -41,9 +41,15 @@ const placeBody = z.object({
 
 const proofBody = z.object({
   senderPhone: z.string().trim().min(1),
-  referenceNumber: z.string().trim().min(1).max(64).optional().nullable(),
-  transferredAt: z.string().datetime(),
-  amount: z.coerce.number().int().positive(),
+  referenceNumber: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .nullable()
+    .transform((value) => (value ? value : null)),
+  transferredAt: z.string().refine((value) => !Number.isNaN(new Date(value).getTime()), 'Invalid date'),
+  amount: z.coerce.number().int().positive().optional(),
 });
 
 router.post(
@@ -128,18 +134,21 @@ router.post(
       );
     }
     const driver = getStorageDriver();
-    const stored = await driver.uploadDatasheet({
+    const uploadInput = {
       buffer: req.file.buffer,
       originalName: req.file.originalname,
       mimeType: req.file.mimetype,
       folder: `proofs/${req.authUser!.id}`,
-    });
+    };
+    // Cloudinary stores a real image (correct content type); the local driver keeps the original bytes.
+    const stored =
+      driver.name === 'cloudinary' ? await driver.uploadImage(uploadInput) : await driver.uploadDatasheet(uploadInput);
 
     const proof = await submitProof(req.params.orderNumber!, req.authUser!.id, {
       senderPhone: req.body.senderPhone,
       referenceNumber: req.body.referenceNumber,
       transferredAt: new Date(req.body.transferredAt),
-      amount: req.body.amount,
+      amount: req.body.amount ?? null,
       screenshotUrl: stored.url,
     });
     sendData(res, { proof }, 201);
@@ -165,6 +174,17 @@ router.get(
     });
     if (!proof) {
       throw AppError.notFound('Proof not found', ErrorCodes.NOT_FOUND);
+    }
+    if (/^https?:\/\//i.test(proof.screenshotUrl)) {
+      // Stored on Cloudinary: fetch it server-side so the browser never needs the raw URL.
+      const remote = await fetch(proof.screenshotUrl);
+      if (!remote.ok) {
+        throw AppError.notFound('Proof image not found', ErrorCodes.NOT_FOUND);
+      }
+      res.setHeader('Content-Type', remote.headers.get('content-type') ?? 'image/jpeg');
+      res.setHeader('Content-Disposition', `inline; filename="proof-${proof.id}"`);
+      res.send(Buffer.from(await remote.arrayBuffer()));
+      return;
     }
     const publicId = proof.screenshotUrl.replace(/^\/uploads\//, '');
     const absolutePath = resolvePublicId(publicId);
