@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
+  Headset,
+  RotateCcw,
   ShoppingCart,
 } from 'lucide-react';
 import {
@@ -17,8 +19,6 @@ import {
   CablesIcon,
   GridIcon as MoreIcon,
   ShieldCheckIcon,
-  ReturnsIcon,
-  SupportIcon,
   QualityIcon,
 } from '../components/icons/category';
 import {
@@ -56,8 +56,8 @@ const trustItems: Array<{
   icon: IconComponent;
 }> = [
   { key: 'secure', icon: ShieldCheckIcon },
-  { key: 'returns', icon: ReturnsIcon },
-  { key: 'support', icon: SupportIcon },
+  { key: 'returns', icon: RotateCcw },
+  { key: 'support', icon: Headset },
   { key: 'quality', icon: QualityIcon },
 ];
 
@@ -282,6 +282,26 @@ export default function HomePage() {
         )}
       </section>
 
+      <section className="container-page pt-6">
+        <div className="rounded-[14px] border border-line bg-surface px-4">
+          <div className="grid grid-cols-2 gap-4 py-4 lg:flex lg:h-[62px] lg:items-center lg:justify-between lg:py-0">
+            {trustItems.map((item, index) => (
+              <Fragment key={item.key}>
+                <div className="flex flex-1 items-center justify-center gap-2 text-center">
+                  <item.icon className="h-8 w-8 shrink-0 text-brand" />
+                  <span className="text-[15px] font-medium text-content">
+                    {t(`home.trust.${item.key}`)}
+                  </span>
+                </div>
+                {index < trustItems.length - 1 && (
+                  <div className="hidden w-px h-[36px] bg-line lg:block" />
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {stripQuery.data && stripQuery.data.length > 0 ? (
         <section className="container-page flex flex-wrap items-center gap-3 pt-8">
           {stripQuery.data.map((banner) => (
@@ -409,26 +429,6 @@ export default function HomePage() {
             <input id="newsletter-email" type="email" className="input" placeholder={t('common.email')} />
             <button type="submit" className="btn-primary shrink-0">{t('home.subscribe')}</button>
           </form>
-        </div>
-      </section>
-
-      <section className="container-page py-14">
-        <div className="rounded-[14px] border border-line bg-surface px-4">
-          <div className="grid grid-cols-2 gap-4 py-4 lg:flex lg:h-[62px] lg:items-center lg:justify-between lg:py-0">
-            {trustItems.map((item, index) => (
-              <Fragment key={item.key}>
-                <div className="flex flex-1 items-center justify-center gap-2 text-center">
-                  <item.icon className="h-8 w-8 shrink-0 text-brand" />
-                  <span className="text-[15px] font-medium text-content">
-                    {t(`home.trust.${item.key}`)}
-                  </span>
-                </div>
-                {index < trustItems.length - 1 && (
-                  <div className="hidden w-px h-[36px] bg-line lg:block" />
-                )}
-              </Fragment>
-            ))}
-          </div>
         </div>
       </section>
 

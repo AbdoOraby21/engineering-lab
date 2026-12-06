@@ -210,8 +210,8 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
 
   const storeName = await settingString('store.name', 'Engineering Lab');
   const storeNameAr = await settingString('store.nameAr', 'Engineering Lab');
-  const storeAddressAr = await settingString('contact.addressAr', 'القاهرة، مصر');
-  const storeAddressEn = await settingString('contact.addressEn', 'Cairo, Egypt');
+  const storeAddressAr = await settingString('contact.addressAr', 'أسيوط، مصر');
+  const storeAddressEn = await settingString('contact.addressEn', 'Assiut, Egypt');
   const logoBuffer = await loadLogoBuffer(await resolveLogoUrl());
 
   return new Promise((resolve, reject) => {
