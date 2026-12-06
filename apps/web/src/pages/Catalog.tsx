@@ -170,8 +170,8 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
-        <aside className={`${filtersOpen ? 'block' : 'hidden'} lg:block`}>
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+        <aside className={`${filtersOpen ? 'block' : 'hidden'} w-full lg:block lg:w-64 lg:shrink-0`}>
           <div className="card sticky top-28 p-5">
             <CatalogFilters
               categories={categoriesQuery.data ?? []}
@@ -184,9 +184,9 @@ export default function CatalogPage() {
           </div>
         </aside>
 
-        <div>
+        <div className="min-w-0 w-full flex-1">
           {productsQuery.isLoading ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
               {Array.from({ length: 6 }).map((_, index) => (
                 <div key={index} className="space-y-3">
                   <Skeleton className="aspect-square" />
@@ -214,7 +214,7 @@ export default function CatalogPage() {
             </div>
           ) : (
             <>
-              <div className={view === 'grid' ? 'grid grid-cols-2 gap-4 sm:grid-cols-3' : 'space-y-4'}>
+              <div className={view === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]' : 'space-y-4'}>
                 {products.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
