@@ -1,26 +1,26 @@
-import React, { ComponentType, Fragment, useEffect, useMemo, useState } from 'react';
+import React, { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
+  Cable,
+  CircuitBoard,
+  Cog,
+  Cpu,
   Headset,
+  LayoutGrid,
+  Lightbulb,
+  Monitor,
+  PlugZap,
+  Radar,
   RotateCcw,
+  ShieldCheck,
   ShoppingCart,
+  type LucideIcon,
 } from 'lucide-react';
-import {
-  ChipIcon,
-  SensorIcon,
-  ResistorIcon,
-  LedsIcon,
-  PlugIcon,
-  MotorIcon,
-  CablesIcon,
-  GridIcon as MoreIcon,
-  ShieldCheckIcon,
-  QualityIcon,
-} from '../components/icons/category';
 import {
   fetchBestSellers,
   fetchFeaturedProducts,
@@ -35,18 +35,18 @@ import ProductRail from '../components/home/ProductRail';
 import RecentlyViewed from '../components/home/RecentlyViewed';
 import SeoHead from '../components/SeoHead';
 import Skeleton from '../components/ui/Skeleton';
-import type { SVGProps } from 'react';
 
-type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+type IconComponent = LucideIcon;
 
 const categoryIcons: Record<string, IconComponent> = {
-  'microcontrollers-development-boards': ChipIcon,
-  'sensors-modules': SensorIcon,
-  'passive-components': ResistorIcon,
-  'leds-displays': LedsIcon,
-  'power-supplies': PlugIcon,
-  'motors-actuators': MotorIcon,
-  'cables-connectors': CablesIcon,
+  'microcontrollers-development-boards': Cpu,
+  'sensors-modules': Radar,
+  'passive-components': Lightbulb,
+  'leds-displays': Monitor,
+  'power-supplies': PlugZap,
+  'motors-actuators': Cog,
+  'cables-connectors': Cable,
+  prototyping: CircuitBoard,
 };
 
 const heroPhotos = ['/images/hero/hero-1.webp', '/images/hero/hero-2.webp'];
@@ -55,10 +55,10 @@ const trustItems: Array<{
   key: 'secure' | 'returns' | 'support' | 'quality';
   icon: IconComponent;
 }> = [
-  { key: 'secure', icon: ShieldCheckIcon },
+  { key: 'secure', icon: ShieldCheck },
   { key: 'returns', icon: RotateCcw },
   { key: 'support', icon: Headset },
-  { key: 'quality', icon: QualityIcon },
+  { key: 'quality', icon: BadgeCheck },
 ];
 
 export default function HomePage() {
@@ -339,15 +339,15 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-            {rootCategories.slice(0, 7).map((category) => {
-              const Icon = categoryIcons[category.slug] ?? MoreIcon;
+            {rootCategories.slice(0, rootCategories.length > 8 ? 7 : 8).map((category) => {
+              const Icon = categoryIcons[category.slug] ?? LayoutGrid;
               return (
                 <Link
                   key={category.id}
                   to={`/${currentLang}/catalog?category=${category.slug}`}
-                  className="group flex flex-col items-center gap-2 rounded-[14px] border border-line bg-surface px-3 py-4 text-center transition hover:border-brand hover:shadow-glow"
+                  className="group flex flex-col items-center gap-3 rounded-[14px] border border-line bg-gradient-to-b from-surface2/60 to-surface px-3 py-5 text-center transition hover:-translate-y-0.5 hover:border-brand hover:shadow-glow"
                 >
-                  <span className="flex h-[52px] w-[52px] items-center justify-center rounded-xl text-brand transition group-hover:scale-105 duration-200">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/25 transition duration-200 group-hover:scale-105 group-hover:bg-brand/20">
                     {category.imageUrl ? (
                       <img
                         src={category.imageUrl}
@@ -355,26 +355,28 @@ export default function HomePage() {
                         className="h-[34px] w-[34px] object-contain"
                       />
                     ) : (
-                      <Icon className="h-[34px] w-[34px]" />
+                      <Icon className="h-7 w-7" strokeWidth={1.75} />
                     )}
                   </span>
-                  <span className="text-[15px] font-medium leading-snug text-content max-w-[190px] line-clamp-2">
+                  <span className="text-sm font-semibold leading-snug text-content max-w-[190px] line-clamp-2 sm:text-[15px]">
                     {localizedName(category, currentLang)}
                   </span>
                 </Link>
               );
             })}
+            {rootCategories.length > 8 ? (
             <Link
               to={`/${currentLang}/catalog`}
               className="group flex flex-col items-center justify-center gap-2 rounded-[14px] border border-line bg-surface px-3 py-4 text-center transition hover:border-brand hover:shadow-glow"
             >
               <span className="flex h-[52px] w-[52px] items-center justify-center rounded-xl text-brand transition group-hover:scale-105 duration-200">
-                <MoreIcon className="h-[34px] w-[34px]" />
+                <LayoutGrid className="h-[34px] w-[34px]" />
               </span>
-              <span className="text-[15px] font-medium leading-snug text-content max-w-[190px] line-clamp-2">
+              <span className="text-sm font-semibold leading-snug text-content max-w-[190px] line-clamp-2 sm:text-[15px]">
                 {t('categories.more')}
               </span>
             </Link>
+            ) : null}
           </div>
         )}
       </section>
