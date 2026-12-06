@@ -86,6 +86,7 @@ export function errorHandler(
         error: { code: ErrorCodes.NOT_FOUND, message: 'Resource not found' },
       };
     } else {
+      logger.warn({ prismaCode: error.code, meta: error.meta, method: req.method, url: req.originalUrl }, 'Prisma request error');
       statusCode = 400;
       body = {
         error: {

@@ -1,12 +1,16 @@
 import type { CouponDto, CouponValidationResult } from '@engineering-lab/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+
+type DbClient = PrismaClient | Prisma.TransactionClient;
 
 export async function validateCoupon(
   code: string,
   userId: string,
   subtotalEgp: number,
+  db: DbClient = prisma,
 ): Promise<CouponValidationResult> {
-  const coupon = await prisma.coupon.findFirst({
+  const coupon = await db.coupon.findFirst({
     where: {
       code: code.toUpperCase(),
       isActive: true,
@@ -24,13 +28,13 @@ export async function validateCoupon(
     return { valid: false, code, discountTotal: 0, reason: 'Coupon expired' };
   }
   if (coupon.usageLimit !== null && coupon.usageLimit !== undefined) {
-    const used = await prisma.couponRedemption.count({ where: { couponId: coupon.id } });
+    const used = await db.couponRedemption.count({ where: { couponId: coupon.id } });
     if (used >= coupon.usageLimit) {
       return { valid: false, code, discountTotal: 0, reason: 'Coupon usage limit reached' };
     }
   }
   if (coupon.perUserLimit !== null && coupon.perUserLimit !== undefined) {
-    const usedByUser = await prisma.couponRedemption.count({
+    const usedByUser = await db.couponRedemption.count({
       where: { couponId: coupon.id, userId },
     });
     if (usedByUser >= coupon.perUserLimit) {
