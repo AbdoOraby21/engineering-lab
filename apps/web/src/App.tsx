@@ -50,7 +50,9 @@ const ChangePasswordPage = lazy(() => import('./pages/account/ChangePassword'));
 
 // Admin group
 const AdminRoute = lazy(() => import('./components/admin/AdminRoute'));
-const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
+const AdminShell = lazy(() => import('./components/admin/AdminShell'));
+const AdminOrders = lazy(() => import('./pages/admin/Orders'));
+const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminNotAuthorized = lazy(() => import('./pages/admin/NotAuthorized'));
 const AdminProducts = lazy(() => import('./pages/admin/Products'));
@@ -155,6 +157,24 @@ export default function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<RootRedirect />} />
+        <Route path="/:lang/admin/forbidden" element={<Suspense fallback={<Spinner />}><AdminNotAuthorized /></Suspense>} />
+        <Route
+          path="/:lang/admin"
+          element={
+            <Suspense fallback={<Spinner />}>
+              <AdminRoute>
+                <AdminShell />
+              </AdminRoute>
+            </Suspense>
+          }
+        >
+          <Route index element={<AdminDashboard />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="catalog" element={<AdminProducts />} />
+          <Route path="customers" element={<AdminCustomers />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to=".." replace />} />
+        </Route>
         <Route path="/:lang" element={<LocaleLayout />}>
           <Route index element={<HomePage />} />
           <Route path="login" element={<LoginPage />} />
@@ -196,21 +216,6 @@ export default function App() {
           <Route path="orders/:orderNumber" element={<OrderDetailsPage />} />
           <Route path="orders/:orderNumber/pay" element={<OrderPayPage />} />
           <Route path="compare" element={<ComparePage />} />
-          <Route path="admin/forbidden" element={<AdminNotAuthorized />} />
-          <Route
-            path="admin/*"
-            element={
-              <AdminRoute>
-                <AdminLayout />
-              </AdminRoute>
-            }
-          >
-            <Route index element={<AdminDashboard />} />
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="catalog" element={<AdminProducts />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="*" element={<AdminNotAuthorized />} />
-          </Route>
           <Route
             path="account"
             element={

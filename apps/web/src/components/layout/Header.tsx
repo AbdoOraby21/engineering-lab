@@ -6,6 +6,7 @@ import {
   ChevronDown,
   GitCompareArrows,
   Heart,
+  LayoutDashboard,
   LogOut,
   Menu,
   ShoppingCart,
@@ -130,6 +131,17 @@ export default function Header() {
                     <p className="truncate text-sm font-semibold text-content">{user.name}</p>
                     <p className="truncate text-xs text-muted">{user.email}</p>
                   </div>
+                  {user.role === 'ADMIN' ? (
+                    <Link
+                      to={`/${currentLang}/admin`}
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-brand transition hover:bg-surface2"
+                      role="menuitem"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      {currentLang === 'ar' ? 'لوحة التحكم' : 'Admin panel'}
+                    </Link>
+                  ) : null}
                   <Link
                     to={`/${currentLang}/account/profile`}
                     onClick={() => setUserMenuOpen(false)}

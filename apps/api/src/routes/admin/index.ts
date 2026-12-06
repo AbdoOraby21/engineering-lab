@@ -12,6 +12,7 @@ import statsRoutes from './stats.routes.js';
 import settingsRoutes from './settings.routes.js';
 import pagesRoutes from './pages.routes.js';
 import auditRoutes from './audit.routes.js';
+import usersRoutes from './users.routes.js';
 import searchRoutes from './search.routes.js';
 
 const router = Router();
@@ -31,5 +32,6 @@ router.use('/settings', settingsRoutes);
 router.use('/pages', pagesRoutes);
 router.use('/audit', auditRoutes);
 router.use('/search', searchRoutes);
+router.use('/users', usersRoutes);
 
 export default router;
