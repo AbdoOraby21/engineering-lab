@@ -1,19 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ShoppingCart, Truck, Trash2, AlertCircle } from 'lucide-react';
-import { useCartStore } from '../stores/cart.store';
+import { cartCount, cartSubtotal, useCartStore } from '../stores/cart.store';
 import { formatEGP } from '../lib/format';
-import { getCurrentLang } from '../lib/localized';
-import {
-  getCart,
-  getCheckoutSummary,
-  updateCartItem,
-  removeCartItem,
-  clearCart,
-} from '../lib/orderApi';
+import { getCurrentLang, pick } from '../lib/localized';
+import { getCheckoutSummary } from '../lib/orderApi';
+import { syncCartToServer } from '../lib/cartSync';
 import { useAuthStore } from '../stores/auth.store';
-import { useUiStore } from '../stores/ui.store';
 import QuantityStepper from '../components/ui/QuantityStepper';
 import SeoHead from '../components/SeoHead';
 
@@ -22,49 +16,20 @@ export default function CartPage() {
   const { lang } = useParams<{ lang: string }>();
   const currentLang = getCurrentLang(lang);
   const user = useAuthStore((state) => state.user);
-  const addToast = useUiStore((state) => state.addToast);
-  const setOpen = useCartStore((state) => state.setOpen);
-  const queryClient = useQueryClient();
+  const items = useCartStore((state) => state.items);
+  const updateQty = useCartStore((state) => state.updateQty);
+  const removeItem = useCartStore((state) => state.removeItem);
+  const clear = useCartStore((state) => state.clear);
 
-  const cartQuery = useQuery({
-    queryKey: ['cart'],
-    queryFn: getCart,
-    enabled: !!user,
-  });
-
-  const items = cartQuery.data?.items ?? [];
-  const count = items.reduce((sum, item) => sum + item.qty, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.product.price * item.qty, 0);
-
-  const updateMutation = useMutation({
-    mutationFn: ({ itemId, qty }: { itemId: string; qty: number }) =>
-      updateCartItem(itemId, qty),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
-      setOpen(true);
-    },
-    onError: () => addToast(t('cart.updateFailed'), 'error'),
-  });
-
-  const removeMutation = useMutation({
-    mutationFn: (itemId: string) => removeCartItem(itemId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
-    },
-    onError: () => addToast(t('cart.removeFailed'), 'error'),
-  });
-
-  const clearMutation = useMutation({
-    mutationFn: clearCart,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
-    },
-    onError: () => addToast(t('cart.clearFailed'), 'error'),
-  });
+  const count = cartCount(items);
+  const subtotal = cartSubtotal(items);
 
   const checkoutSummary = useQuery({
-    queryKey: ['checkout-summary'],
-    queryFn: () => getCheckoutSummary(),
+    queryKey: ['checkout-summary', 'cart', items.map((item) => `${item.id}:${item.qty}`).join('|')],
+    queryFn: async () => {
+      await syncCartToServer(user!.id);
+      return getCheckoutSummary();
+    },
     enabled: !!user && items.length > 0,
   });
 
@@ -87,13 +52,7 @@ export default function CartPage() {
         </div>
       )}
 
-      {cartQuery.isFetching && items.length === 0 && (
-        <div className="mt-10 flex flex-col items-center">
-          <p className="text-muted">{t('cart.loading')}</p>
-        </div>
-      )}
-
-      {user && items.length === 0 && !cartQuery.isFetching && (
+      {user && items.length === 0 && (
         <div className="mt-10 flex flex-col items-center rounded-3xl border border-dashed border-line bg-surface/40 px-6 py-20 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand/10 text-brand">
             <ShoppingCart className="h-7 w-7" />
@@ -110,35 +69,35 @@ export default function CartPage() {
           <div className="space-y-3">
             {items.map((item) => (
               <div key={item.id} className="card flex gap-4 p-4">
-                <Link to={`/${currentLang}/products/${item.product.slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface2">
-                  {item.product.primaryImage?.url ? (
-                    <img src={item.product.primaryImage.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <Link to={`/${currentLang}/products/${item.slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface2">
+                  {item.imageUrl ? (
+                    <img src={item.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
                   ) : null}
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <Link to={`/${currentLang}/products/${item.product.slug}`} className="line-clamp-2 font-semibold text-content hover:text-brand">
-                    {item.product.nameEn}
+                  <Link to={`/${currentLang}/products/${item.slug}`} className="line-clamp-2 font-semibold text-content hover:text-brand">
+                    {pick(item.nameAr, item.nameEn, currentLang)}
                   </Link>
                   {item.variantId ? (
-                    <p className="mt-1 text-xs text-muted">{item.product.nameEn}</p>
+                    <p className="mt-1 text-xs text-muted">{pick(item.variantNameAr, item.variantNameEn, currentLang)}</p>
                   ) : null}
                   <p className="mt-1 text-xs text-muted" dir="ltr">
-                    {item.product.sku}
+                    {item.sku}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <QuantityStepper
                       value={item.qty}
-                      max={item.product.stock}
-                      onChange={(qty) => updateMutation.mutate({ itemId: item.id, qty })}
+                      max={item.maxStock}
+                      onChange={(qty) => updateQty(item.id, qty)}
                     />
                     <span className="font-bold text-content" dir="ltr">
-                      {formatEGP(item.product.price * item.qty, currentLang)}
+                      {formatEGP(item.price * item.qty, currentLang)}
                     </span>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeMutation.mutate(item.id)}
+                  onClick={() => removeItem(item.id)}
                   aria-label={t('cart.remove')}
                   className="self-start rounded-full p-2 text-muted transition hover:bg-red-500/10 hover:text-red-400"
                 >
@@ -146,7 +105,7 @@ export default function CartPage() {
                 </button>
               </div>
             ))}
-            <button type="button" onClick={() => clearMutation.mutate()} className="btn-ghost text-sm">
+            <button type="button" onClick={() => clear()} className="btn-ghost text-sm">
               {t('cart.clear')}
             </button>
           </div>

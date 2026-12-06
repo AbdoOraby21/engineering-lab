@@ -56,7 +56,7 @@ export default function MyOrdersPage() {
     );
   }
 
-  if (ordersQuery.isFetching) {
+  if (ordersQuery.isLoading) {
     return (
       <div className="container-page animate-fade-in py-10">
         <SeoHead title={t('orders.title')} />
