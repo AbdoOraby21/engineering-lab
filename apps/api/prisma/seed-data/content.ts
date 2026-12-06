@@ -287,7 +287,7 @@ export const seedSettings: SeedSetting[] = [
   { key: 'store.name', value: 'Engineering Lab' },
   { key: 'store.nameAr', value: 'Engineering Lab' },
   { key: 'contact.phone', value: '+20 113 190 0306' },
-  { key: 'contact.email', value: 'support@engineering-lab.com' },
+  { key: 'contact.email', value: 'engineeringlab.support@gmail.com' },
   { key: 'contact.whatsapp', value: '+20 113 190 0306' },
   { key: 'contact.addressAr', value: 'أسيوط، مصر' },
   { key: 'contact.addressEn', value: 'Assiut, Egypt' },

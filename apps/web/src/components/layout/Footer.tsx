@@ -110,7 +110,7 @@ export default function Footer() {
           <ul className="space-y-3 text-sm text-muted">
             <li className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-brand" />
-              <span dir="ltr">{settings?.contactEmail ?? 'support@engineering-lab.com'}</span>
+              <span dir="ltr">{settings?.contactEmail ?? 'engineeringlab.support@gmail.com'}</span>
             </li>
             <li className="flex items-center gap-2">
               <Phone className="h-4 w-4 text-brand" />
