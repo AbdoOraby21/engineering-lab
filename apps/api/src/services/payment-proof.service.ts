@@ -7,7 +7,7 @@ import { notifyAdminNewProof, notifyPaymentApproved, notifyPaymentRejected } fro
 export async function submitProof(
   orderNumber: string,
   userId: string,
-  input: { senderPhone: string; referenceNumber: string | null; transferredAt: Date; amount: number; screenshotUrl: string },
+  input: { senderPhone: string; referenceNumber: string | null; transferredAt: Date; amount: number | null; screenshotUrl: string },
 ) {
   const order = await prisma.order.findFirst({ where: { orderNumber, userId } });
   if (!order) {
@@ -23,7 +23,7 @@ export async function submitProof(
       senderPhone: input.senderPhone,
       referenceNumber: input.referenceNumber ?? null,
       transferredAt: input.transferredAt,
-      amount: input.amount,
+      amount: input.amount ?? order.total,
       screenshotUrl: input.screenshotUrl,
       status: 'SUBMITTED',
     },

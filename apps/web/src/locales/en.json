@@ -41,7 +41,11 @@
     "arabic": "العربية",
     "english": "English",
     "clear": "Clear",
-    "view": "View"
+    "view": "View",
+    "page": "Page",
+    "prev": "Previous",
+    "next": "Next",
+    "shopNow": "Shop now"
   },
   "header": {
     "searchPlaceholder": "Search Arduino, sensors, components...",
@@ -506,7 +510,11 @@
     "unitPrice": "Unit price",
     "lineTotal": "Line total",
     "confirmCancel": "Are you sure you want to cancel this order?",
-    "cancelOrder": "Cancel order"
+    "cancelOrder": "Cancel order",
+    "summary": "Order summary",
+    "proofFailed": "Could not submit the payment proof. Check the details and the image, then try again",
+    "copied": "Copied",
+    "referencePlaceholder": "Transaction reference (optional)"
   },
   "orders": {
     "title": "My Orders",
@@ -583,7 +591,34 @@
     "customers": "Customers",
     "content": "Content",
     "support": "Support",
-    "settings": "Settings",
+    "settings": {
+      "title": "Store Settings",
+      "subtitle": "Manage store identity, contact details and social links. Changes appear on the storefront immediately.",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "reset": "Reset",
+      "storeTab": "Store",
+      "pagesTab": "Pages",
+      "fields": {
+        "name": "Store name",
+        "nameAr": "Store name (Arabic)",
+        "tagline": "Tagline",
+        "taglineAr": "Tagline (Arabic)",
+        "logoUrl": "Logo URL",
+        "faviconUrl": "Favicon URL",
+        "phone": "Primary phone",
+        "phone2": "Secondary phone",
+        "email": "Contact email",
+        "whatsapp": "WhatsApp number",
+        "addressAr": "Address (Arabic)",
+        "addressEn": "Address (English)",
+        "hoursAr": "Working hours (Arabic)",
+        "hoursEn": "Working hours (English)",
+        "socialLinks": "Social links",
+        "titleEn": "Title (English)",
+        "titleAr": "Title (Arabic)"
+      }
+    },
     "logout": "Logout",
     "profile": "Profile",
     "search": "Search orders, products, customers…",
@@ -618,9 +653,8 @@
     "markShipped": "Mark shipped",
     "notAdmin": "Access denied",
     "notAdminBody": "This area is restricted to administrators.",
-    "goBack": "Go back",
-    "settingsUpdated": "Settings updated",
     "goBack": "Back",
+    "settingsUpdated": "Settings updated",
     "auditLog": "Audit log",
     "actor": "Actor",
     "action": "Action",
@@ -628,33 +662,8 @@
     "before": "Before",
     "after": "After",
     "createdAt": "Created at",
-    "settings": {
-      "title": "Store Settings",
-      "subtitle": "Manage store identity, contact details and social links. Changes appear on the storefront immediately.",
-      "save": "Save changes",
-      "saving": "Saving…",
-      "reset": "Reset",
-      "storeTab": "Store",
-      "pagesTab": "Pages",
-      "fields": {
-        "name": "Store name",
-        "nameAr": "Store name (Arabic)",
-        "tagline": "Tagline",
-        "taglineAr": "Tagline (Arabic)",
-        "logoUrl": "Logo URL",
-        "faviconUrl": "Favicon URL",
-        "phone": "Primary phone",
-        "phone2": "Secondary phone",
-        "email": "Contact email",
-        "whatsapp": "WhatsApp number",
-        "addressAr": "Address (Arabic)",
-        "addressEn": "Address (English)",
-        "hoursAr": "Working hours (Arabic)",
-        "hoursEn": "Working hours (English)",
-        "socialLinks": "Social links",
-        "titleEn": "Title (English)",
-        "titleAr": "Title (Arabic)"
-      }
-    }
+    "dashboard": "Dashboard",
+    "reset": "Reset",
+    "saving": "Saving..."
   }
 }

@@ -7,6 +7,7 @@ import { formatEGP } from '../lib/format';
 import { getCurrentLang } from '../lib/localized';
 import { getOrder, submitPaymentProof } from '../lib/orderApi';
 import { fetchSettings } from '../lib/siteApi';
+import { getApiError } from '../lib/api';
 import { useAuthStore } from '../stores/auth.store';
 import { useUiStore } from '../stores/ui.store';
 import SeoHead from '../components/SeoHead';
@@ -43,8 +44,9 @@ export default function OrderPayPage() {
     mutationFn: () => {
       const formData = new FormData();
       formData.append('senderPhone', senderPhone);
-      formData.append('referenceNumber', referenceNumber || '');
-      formData.append('transferredAt', transferredAt);
+      if (referenceNumber.trim()) formData.append('referenceNumber', referenceNumber.trim());
+      formData.append('transferredAt', new Date(transferredAt).toISOString());
+      formData.append('amount', String(orderQuery.data!.total));
       formData.append('screenshot', screenshot!);
       return submitPaymentProof(orderQuery.data!.orderNumber, formData);
     },
@@ -52,7 +54,10 @@ export default function OrderPayPage() {
       void queryClient.invalidateQueries({ queryKey: ['order'] });
       navigate(`/${currentLang}/orders/${orderQuery.data!.orderNumber}`);
     },
-    onError: () => addToast(t('order.proofFailed'), 'error'),
+    onError: (error) => {
+      const { message, status } = getApiError(error);
+      addToast(status && status < 500 && message ? `${t('order.proofFailed')} (${message})` : t('order.proofFailed'), 'error');
+    },
   });
 
   const order = orderQuery.data;
@@ -143,7 +148,7 @@ export default function OrderPayPage() {
                         navigator.clipboard.writeText(receivingValue);
                         addToast(t('order.copied'), 'success');
                       }}
-                      className="ml-2 h-8 w-8 rounded-lg border border-line bg-white text-sm transition hover:bg-brand/5"
+                      className="ml-2 h-8 w-8 rounded-lg border border-line bg-surface2 text-sm text-content transition hover:bg-brand/5"
                     >
                       <Copy className="h-4 w-4" />
                     </button>
@@ -195,7 +200,7 @@ export default function OrderPayPage() {
                     value={senderPhone}
                     onChange={(e) => setSenderPhone(e.target.value)}
                     placeholder="+20 100 000 0000"
-                    className="w-full px-3 py-2 rounded-lg border border-line bg-white"
+                    className="input"
                   />
                 </div>
                 <div>
@@ -205,7 +210,7 @@ export default function OrderPayPage() {
                     value={referenceNumber}
                     onChange={(e) => setReferenceNumber(e.target.value)}
                     placeholder={t('order.referencePlaceholder')}
-                    className="w-full px-3 py-2 rounded-lg border border-line bg-white"
+                    className="input"
                   />
                 </div>
                 <div>
@@ -214,7 +219,7 @@ export default function OrderPayPage() {
                     type="datetime-local"
                     value={transferredAt}
                     onChange={(e) => setTransferredAt(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-line bg-white"
+                    className="input"
                   />
                 </div>
                 <div>
