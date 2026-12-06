@@ -23,6 +23,9 @@ function getTransporter(): Transporter {
           : undefined,
     });
   } else {
+    if (isProduction) {
+      logger.warn('SMTP_HOST is not set: emails are NOT being delivered');
+    }
     transporter = nodemailer.createTransport({ jsonTransport: true });
   }
 
@@ -40,6 +43,7 @@ export async function sendMail(payload: MailPayload): Promise<void> {
   try {
     const info = await getTransporter().sendMail({
       from: env.MAIL_FROM,
+      replyTo: env.STORE_EMAIL,
       to: payload.to,
       subject: payload.subject,
       html: payload.html,
