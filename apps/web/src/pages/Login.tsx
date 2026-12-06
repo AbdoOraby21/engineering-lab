@@ -62,7 +62,9 @@ export default function LoginPage() {
       const safeRedirect =
         redirect && redirect.startsWith('/') && !redirect.startsWith('//')
           ? redirect
-          : `/${currentLang}/account`;
+          : session.user.role === 'ADMIN'
+            ? `/${currentLang}/admin`
+            : `/${currentLang}/account`;
       navigate(safeRedirect, { replace: true });
     },
     onError: (error) => addToast(getErrorMessage(error), 'error'),

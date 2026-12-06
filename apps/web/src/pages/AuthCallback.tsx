@@ -24,7 +24,7 @@ export default function AuthCallbackPage() {
     const safeRedirect =
       redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
         ? redirectParam
-        : `/${currentLang}/account`;
+        : `/${currentLang}/account`; // admins are sent to the panel below
 
     function finish(target: string, error?: string): void {
       navigate(
