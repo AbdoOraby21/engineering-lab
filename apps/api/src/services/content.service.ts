@@ -77,7 +77,7 @@ const DEFAULT_SETTINGS: PublicSettingsDto = {
   faviconUrl: null,
   contactPhone: '+20 113 190 0306',
   contactPhone2: null,
-  contactEmail: 'support@engineering-lab.com',
+  contactEmail: 'engineeringlab.support@gmail.com',
   whatsapp: '+20 113 190 0306',
   addressAr: 'أسيوط، مصر',
   addressEn: 'Assiut, Egypt',

@@ -248,7 +248,7 @@ export default function SupportPage() {
             <ul className="space-y-3 text-sm text-muted">
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 shrink-0 text-brand" />
-                <span dir="ltr">support@engineering-lab.com</span>
+                <span dir="ltr">engineeringlab.support@gmail.com</span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 shrink-0 text-brand" />

@@ -40,7 +40,7 @@ export default function ContactPage() {
     ltr?: boolean;
     href?: string;
   }[] = [
-    { key: 'email', icon: Mail, value: settings?.contactEmail ?? 'support@engineering-lab.com', ltr: true, href: settings?.contactEmail ? `mailto:${settings.contactEmail}` : undefined },
+    { key: 'email', icon: Mail, value: settings?.contactEmail ?? 'engineeringlab.support@gmail.com', ltr: true, href: settings?.contactEmail ? `mailto:${settings.contactEmail}` : undefined },
     { key: 'phone', icon: Phone, value: settings?.contactPhone ?? '+20 113 190 0306', ltr: true, href: settings?.contactPhone ? `tel:${settings.contactPhone.replace(/\s+/g, '')}` : undefined },
     { key: 'whatsapp', icon: MessageSquare, value: settings?.whatsapp ?? settings?.contactPhone ?? '+20 113 190 0306', ltr: true, href: settings?.whatsapp ? `https://wa.me/${settings.whatsapp.replace(/\D/g, '')}` : undefined },
     { key: 'hours', icon: Clock, value: settings ? pick(settings.workingHoursAr, settings.workingHoursEn, currentLang) : t('contact.hoursValue') },
