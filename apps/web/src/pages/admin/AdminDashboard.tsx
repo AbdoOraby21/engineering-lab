@@ -55,7 +55,7 @@ export default function AdminDashboard() {
   });
 
   const stats = (data?.data.stats ?? {}) as AdminStats;
-  const ordersByStatus = stats.ordersByStatus;
+  const ordersByStatus = stats.ordersByStatus ?? [];
 
   const statValues: Record<string, number | string> = {
     revenue: stats.revenue ?? 0,
@@ -94,6 +94,7 @@ export default function AdminDashboard() {
       <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
         {CARD_META.map((card) => (
           <StatCard
+            key={card.cardKey}
             cardKey={card.cardKey}
             labelKey={card.labelKey}
             value={statValues[card.cardKey] ?? 0}
