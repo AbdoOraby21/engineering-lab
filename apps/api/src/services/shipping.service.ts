@@ -1,4 +1,5 @@
 import type { ShippingZoneDto } from '@engineering-lab/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 
 export async function getShippingZones(): Promise<ShippingZoneDto[]> {
@@ -16,6 +17,8 @@ export async function getShippingZones(): Promise<ShippingZoneDto[]> {
   }));
 }
 
+type DbClient = PrismaClient | Prisma.TransactionClient;
+
 export function normalizeGovernorate(value: string): string {
   return value
     .trim()
@@ -27,19 +30,19 @@ export function normalizeGovernorate(value: string): string {
     .replace(/\s+/g, ' ');
 }
 
-export async function getShippingFee(governorate: string): Promise<{
+export async function getShippingFee(governorate: string, db: DbClient = prisma): Promise<{
   zone: ShippingZoneDto | null;
   feeEgp: number;
   estimatedDaysMin: number;
   estimatedDaysMax: number;
 }> {
-  let zone = await prisma.shippingZone.findFirst({
+  let zone = await db.shippingZone.findFirst({
     where: { governorate, isActive: true },
   });
   if (!zone) {
     // Addresses are free text, so tolerate spelling variants such as "اسيوط" vs "أسيوط".
     const wanted = normalizeGovernorate(governorate);
-    const zones = await prisma.shippingZone.findMany({ where: { isActive: true } });
+    const zones = await db.shippingZone.findMany({ where: { isActive: true } });
     zone = zones.find((candidate) => normalizeGovernorate(candidate.governorate) === wanted) ?? null;
   }
   if (!zone) {

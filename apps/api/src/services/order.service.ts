@@ -151,7 +151,7 @@ function buildOrderDto(order: OrderInputForDto): OrderDto {
 export async function placeOrder(userId: string, input: PlaceOrderInput) {
   const now = new Date();
 
-  return prisma.$transaction(async (tx) => {
+  const placed = await prisma.$transaction(async (tx) => {
     const cartRaw = await tx.cart.findUnique({
       where: { userId },
       include: {
@@ -198,7 +198,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput) {
       throw AppError.badRequest('Cash on delivery is not available', ErrorCodes.VALIDATION_ERROR);
     }
 
-    const shipping = await getShippingFee(address.governorate);
+    const shipping = await getShippingFee(address.governorate, tx);
     const shippingFee = shipping.feeEgp;
 
     let subtotal = 0;
@@ -255,7 +255,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput) {
     let discountTotal = 0;
     let couponCode: string | null = null;
     if (input.couponCode) {
-      const validation = await validateCoupon(input.couponCode, userId, subtotal);
+      const validation = await validateCoupon(input.couponCode, userId, subtotal, tx);
       if (!validation.valid) {
         throw AppError.badRequest(validation.reason ?? 'Invalid coupon', ErrorCodes.VALIDATION_ERROR);
       }
@@ -339,8 +339,6 @@ export async function placeOrder(userId: string, input: PlaceOrderInput) {
 
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
-    void notifyOrderPlaced(userId, user.email, (user.locale ?? 'en') as 'ar' | 'en', orderNumber);
-
     const fullOrder = await tx.order.findUnique({
       where: { id: order.id },
       include: {
@@ -350,8 +348,20 @@ export async function placeOrder(userId: string, input: PlaceOrderInput) {
         statusHistory: { orderBy: { createdAt: 'desc' } },
       },
     });
-    return { order: buildOrderDto(fullOrder as OrderInputForDto), total, shippingFee, subtotal, discountTotal };
+    return {
+      order: buildOrderDto(fullOrder as OrderInputForDto),
+      total,
+      shippingFee,
+      subtotal,
+      discountTotal,
+      notify: { email: user.email, locale: (user.locale ?? 'en') as 'ar' | 'en', orderNumber },
+    };
   }, { maxWait: 30000, timeout: 60000 });
+
+  // Notify only after the transaction committed, and never let a mail failure fail the order.
+  const { notify, ...result } = placed;
+  void notifyOrderPlaced(userId, notify.email, notify.locale, notify.orderNumber).catch(() => undefined);
+  return result;
 }
 
 export async function listMyOrders(
