@@ -52,6 +52,7 @@ const ChangePasswordPage = lazy(() => import('./pages/account/ChangePassword'));
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminNotAuthorized = lazy(() => import('./pages/admin/NotAuthorized'));
+const AdminProducts = lazy(() => import('./pages/admin/Products'));
 const SettingsPage = lazy(() => import('./pages/admin/Settings'));
 
 // Static pages
@@ -197,6 +198,7 @@ export default function App() {
           <Route path="admin/*" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="catalog" element={<AdminProducts />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="forbidden" element={<AdminNotAuthorized />} />
             <Route path="*" element={<AdminNotAuthorized />} />
