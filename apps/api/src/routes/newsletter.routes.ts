@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler } from '../middleware/asyncHandler.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { newsletterLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import { sendData } from '../utils/http.js';
@@ -56,7 +57,8 @@ export { router as publicNewsletterRoutes };
 
 export function adminNewsletterRoutes(): Router {
   const adminRouter = Router();
-  // Auth + ADMIN role are enforced by the parent /api/v1/admin mount.
+  // Mounted on its own in app.ts, so it must enforce the guard itself.
+  adminRouter.use(requireAuth, requireRole('ADMIN'));
 
   adminRouter.get(
     '/subscribers',
