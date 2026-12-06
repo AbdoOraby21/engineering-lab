@@ -11,7 +11,7 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
 
   if (status === 'loading') return <PageLoader />;
   if (status !== 'authenticated' || !user) {
-    const redirect = encodeURIComponent(`/admin`);
+    const redirect = encodeURIComponent(`/${currentLang}/admin/catalog`);
     return <Navigate to={`/${currentLang}/login?redirect=${redirect}`} replace />;
   }
   if (user.role !== 'ADMIN') {

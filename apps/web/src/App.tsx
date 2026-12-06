@@ -49,6 +49,7 @@ const AddressesPage = lazy(() => import('./pages/account/Addresses'));
 const ChangePasswordPage = lazy(() => import('./pages/account/ChangePassword'));
 
 // Admin group
+const AdminRoute = lazy(() => import('./components/admin/AdminRoute'));
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminNotAuthorized = lazy(() => import('./pages/admin/NotAuthorized'));
@@ -195,12 +196,19 @@ export default function App() {
           <Route path="orders/:orderNumber" element={<OrderDetailsPage />} />
           <Route path="orders/:orderNumber/pay" element={<OrderPayPage />} />
           <Route path="compare" element={<ComparePage />} />
-          <Route path="admin/*" element={<AdminLayout />}>
+          <Route path="admin/forbidden" element={<AdminNotAuthorized />} />
+          <Route
+            path="admin/*"
+            element={
+              <AdminRoute>
+                <AdminLayout />
+              </AdminRoute>
+            }
+          >
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="catalog" element={<AdminProducts />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path="forbidden" element={<AdminNotAuthorized />} />
             <Route path="*" element={<AdminNotAuthorized />} />
           </Route>
           <Route
