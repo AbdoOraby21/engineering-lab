@@ -57,6 +57,7 @@ interface CartState {
   updateQty: (id: string, qty: number) => void;
   removeItem: (id: string) => void;
   clear: () => void;
+  hydrate: (items: CartItem[]) => void;
   syncProducts: (products: ProductCardDto[]) => void;
 }
 
@@ -107,6 +108,7 @@ export const useCartStore = create<CartState>()(
         })),
       removeItem: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
       clear: () => set({ items: [] }),
+      hydrate: (items) => set({ items }),
       syncProducts: (products) =>
         set((state) => {
           const byId = new Map(products.map((product) => [product.id, product]));

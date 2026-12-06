@@ -134,3 +134,20 @@ export async function mergeCart(
   }
   return listCart(userId);
 }
+
+export async function replaceCart(
+  userId: string,
+  localItems: { productId: string; variantId: string | null; qty: number }[],
+): Promise<CartDto> {
+  const cartId = await getOrCreateCartId(userId);
+  await prisma.cartItem.deleteMany({ where: { cartId } });
+  for (const item of localItems) {
+    try {
+      await addCartItem(userId, item.productId, item.variantId ?? null, item.qty);
+    } catch (error) {
+      // Skip items that are no longer purchasable (deleted, hidden or out of stock).
+      if (!(error instanceof AppError)) throw error;
+    }
+  }
+  return listCart(userId);
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,8 @@ import {
 } from '../lib/orderApi';
 import { listAddressesRequest } from '../lib/authApi';
 import SeoHead from '../components/SeoHead';
+import { syncCartToServer } from '../lib/cartSync';
+import { useCartStore } from '../stores/cart.store';
 import { useAuthStore } from '../stores/auth.store';
 import { useUiStore } from '../stores/ui.store';
 
@@ -33,12 +35,15 @@ export default function CheckoutPage() {
   const addToast = useUiStore((state) => state.addToast);
   const queryClient = useQueryClient();
   const [addressId, setAddressId] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VODAFONE_CASH');
   const [couponCode, setCouponCode] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const cartQuery = useQuery({
     queryKey: ['cart'],
-    queryFn: getCart,
+    queryFn: async () => {
+      await syncCartToServer(user!.id);
+      return getCart();
+    },
     enabled: !!user,
   });
 
@@ -48,9 +53,18 @@ export default function CheckoutPage() {
     enabled: !!user,
   });
 
+  useEffect(() => {
+    const addresses = addressesQuery.data;
+    const preferred = addresses?.find((address) => address.isDefault) ?? addresses?.[0];
+    if (!addressId && preferred) setAddressId(preferred.id);
+  }, [addressesQuery.data, addressId]);
+
   const summaryQuery = useQuery({
     queryKey: ['checkout-summary', addressId, couponCode],
-    queryFn: () => getCheckoutSummary(addressId || undefined, couponCode || undefined),
+    queryFn: async () => {
+      await syncCartToServer(user!.id);
+      return getCheckoutSummary(addressId || undefined, couponCode || undefined);
+    },
     enabled: !!user && !!addressId,
   });
 
@@ -69,8 +83,12 @@ export default function CheckoutPage() {
   });
 
   const placeOrderMutation = useMutation({
-    mutationFn: placeOrder,
+    mutationFn: async (input: Parameters<typeof placeOrder>[0]) => {
+      await syncCartToServer(user!.id);
+      return placeOrder(input);
+    },
     onSuccess: ({ order }) => {
+      useCartStore.getState().clear();
       void queryClient.invalidateQueries({ queryKey: ['cart'] });
       navigate(`/${currentLang}/orders/${order.orderNumber}/pay`);
     },
@@ -126,7 +144,7 @@ export default function CheckoutPage() {
     );
   }
 
-  if (cartQuery.isFetching || (!cartQuery.data && !cartQuery.error)) {
+  if (cartQuery.isLoading) {
     return (
       <div className="container-page animate-fade-in py-10">
         <SeoHead title={t('checkout.title')} />

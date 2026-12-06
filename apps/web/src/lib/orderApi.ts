@@ -42,6 +42,11 @@ export async function mergeCart(items: { productId: string; variantId: string | 
   return response.data.data.cart;
 }
 
+export async function replaceCart(items: { productId: string; variantId: string | null; qty: number }[]): Promise<CartDto> {
+  const response = await api.put<Data<{ cart: CartDto }>>('/cart', { items });
+  return response.data.data.cart;
+}
+
 export async function getCheckoutSummary(addressId?: string, coupon?: string | null): Promise<OrderSummaryDto> {
   const params = new URLSearchParams();
   if (addressId) params.set('addressId', addressId);

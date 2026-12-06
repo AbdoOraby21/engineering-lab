@@ -92,7 +92,7 @@ export default function OrderPayPage() {
     );
   }
 
-  if (orderQuery.isFetching || !order) {
+  if (orderQuery.isLoading || !order) {
     return (
       <div className="container-page animate-fade-in py-10">
         <SeoHead title={t('order.title')} />

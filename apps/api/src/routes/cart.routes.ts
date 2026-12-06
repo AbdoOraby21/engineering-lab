@@ -10,6 +10,7 @@ import {
   listCart,
   mergeCart,
   removeCartItem,
+  replaceCart,
   updateCartItem,
 } from '../services/cart.service.js';
 import { addCartItemSchema, updateCartItemSchema } from '@engineering-lab/shared';
@@ -72,6 +73,15 @@ router.delete(
   '/',
   asyncHandler(async (req, res) => {
     const cart = await clearCart(req.authUser!.id);
+    sendData(res, { cart });
+  }),
+);
+
+router.put(
+  '/',
+  validate({ body: mergeBodySchema }),
+  asyncHandler(async (req, res) => {
+    const cart = await replaceCart(req.authUser!.id, req.body.items);
     sendData(res, { cart });
   }),
 );

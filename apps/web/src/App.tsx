@@ -1,3 +1,4 @@
+import { useCartSync } from './hooks/useCartSync';
 import { Suspense, lazy, useEffect, useLayoutEffect } from 'react';
 import {
   BrowserRouter,
@@ -86,6 +87,7 @@ function ScrollToTop() {
 }
 
 function LocaleLayout() {
+  useCartSync();
   const { lang } = useParams<{ lang: string }>();
   const location = useLocation();
   const setMobileMenu = useUiStore((state) => state.setMobileMenu);

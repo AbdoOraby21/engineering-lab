@@ -154,4 +154,21 @@ describe('cart', () => {
     const anonymousPost = await request(app).post(`${base}/items`).send({ productId });
     expect(anonymousPost.status).toBe(401);
   });
+
+  it('replaces the whole cart in one call and skips unavailable products', async () => {
+    await request(app).post(`${base}/items`).set(auth()).send({ productId, qty: 1 });
+
+    const replaced = await request(app)
+      .put(base)
+      .set(auth())
+      .send({ items: [{ productId, variantId: null, qty: 3 }, { productId: 'does-not-exist', qty: 1 }] });
+    expect(replaced.status).toBe(200);
+    const items = cartItems(replaced.body as { data: { cart: CartDto } });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.qty).toBe(3);
+
+    const emptied = await request(app).put(base).set(auth()).send({ items: [] });
+    expect(emptied.status).toBe(200);
+    expect(cartItems(emptied.body as { data: { cart: CartDto } })).toHaveLength(0);
+  });
 });

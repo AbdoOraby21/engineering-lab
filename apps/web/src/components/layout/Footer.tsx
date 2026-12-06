@@ -31,9 +31,9 @@ export default function Footer() {
           <p className="mt-4 max-w-xs text-sm leading-7 text-muted">{t('footer.aboutText')}</p>
           <div className="mt-5 flex items-center gap-2">
             {([
-              { icon: Facebook, href: settings?.socialLinks.facebook, label: 'Facebook' },
-              { icon: Instagram, href: settings?.socialLinks.instagram, label: 'Instagram' },
-              { icon: Youtube, href: settings?.socialLinks.youtube, label: 'YouTube' },
+              { icon: Facebook, href: settings?.socialLinks?.facebook, label: 'Facebook' },
+              { icon: Instagram, href: settings?.socialLinks?.instagram, label: 'Instagram' },
+              { icon: Youtube, href: settings?.socialLinks?.youtube, label: 'YouTube' },
             ] as const)
               .filter((item) => Boolean(item.href))
               .map((item) => (

@@ -5,7 +5,7 @@ import { ChevronRight, Clock, CheckCircle2, AlertCircle, Download, Trash2, Loade
 import { useAuthStore } from '../stores/auth.store';
 import { formatEGP } from '../lib/format';
 import { getCurrentLang } from '../lib/localized';
-import { getOrder, cancelOrder } from '../lib/orderApi';
+import { getOrder, cancelOrder, getOrderInvoice } from '../lib/orderApi';
 import { useUiStore } from '../stores/ui.store';
 import SeoHead from '../components/SeoHead';
 
@@ -71,7 +71,20 @@ export default function OrderDetailsPage() {
     );
   }
 
-  if (orderQuery.isFetching || !order) {
+  if (orderQuery.isError && !order) {
+    return (
+      <div className="container-page animate-fade-in py-10">
+        <SeoHead title={t('order.title')} />
+        <h1 className="text-3xl font-bold text-content">{t('order.title')}</h1>
+        <div className="mt-10 rounded-3xl border border-dashed border-line bg-surface/40 p-8 text-center">
+          <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+          <Link to={`/${currentLang}/orders`} className="btn-primary mt-6">{t('orders.myOrders')}</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (orderQuery.isLoading || !order) {
     return (
       <div className="container-page animate-fade-in py-10">
         <SeoHead title={t('order.title')} />
@@ -175,9 +188,24 @@ export default function OrderDetailsPage() {
               <span className="text-content font-semibold">{order.paymentMethod}</span>
             </div>
             <div className="flex flex-col gap-2">
-              <Link to={`/${currentLang}/orders/${order.orderNumber}/invoice`} className="btn-outline w-full min-h-[44px]">
+              <button
+                type="button"
+                onClick={() => {
+                  void getOrderInvoice(order.orderNumber)
+                    .then((blob) => {
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `invoice-${order.orderNumber}.pdf`;
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    })
+                    .catch(() => addToast(t('order.cancelFailed'), 'error'));
+                }}
+                className="btn-outline w-full min-h-[44px]"
+              >
                 <Download className="h-4 w-4 mr-2" /> {t('order.downloadInvoice')}
-              </Link>
+              </button>
               {canCancel && (
                 <button
                   type="button"
