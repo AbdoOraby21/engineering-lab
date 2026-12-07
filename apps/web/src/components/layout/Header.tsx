@@ -12,6 +12,7 @@ import {
   ShoppingCart,
   UserRound,
   X,
+  Package,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
@@ -150,6 +151,15 @@ export default function Header() {
                   >
                     <UserRound className="h-4 w-4 text-muted" />
                     {t('header.myAccount')}
+                  </Link>
+                  <Link
+                    to={`/${currentLang}/orders`}
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-content transition hover:bg-surface2"
+                    role="menuitem"
+                  >
+                    <Package className="h-4 w-4 text-muted" />
+                    {t('orders.myOrders')}
                   </Link>
                   <Link
                     to={`/${currentLang}/wishlist`}
