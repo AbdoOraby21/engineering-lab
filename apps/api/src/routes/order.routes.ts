@@ -4,7 +4,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { sendData } from '../utils/http.js';
-import { placeOrder, listMyOrders, getOrder, cancelOrder } from '../services/order.service.js';
+import { placeOrder, listMyOrders, getOrder } from '../services/order.service.js';
 import { submitProof } from '../services/payment-proof.service.js';
 import { uploadLimiter, checkoutLimiter } from '../middleware/rateLimit.js';
 import multer from 'multer';
@@ -101,18 +101,6 @@ router.get(
   '/:orderNumber',
   asyncHandler(async (req, res) => {
     const order = await getOrder(req.params.orderNumber!, req.authUser!.id);
-    sendData(res, { order });
-  }),
-);
-
-router.post(
-  '/:orderNumber/cancel',
-  validate({
-    params: z.object({ orderNumber: z.string().min(1) }),
-    body: z.object({ reason: z.string().max(200).optional().nullable() }).optional(),
-  }),
-  asyncHandler(async (req, res) => {
-    const order = await cancelOrder(req.params.orderNumber!, req.authUser!.id, req.body?.reason ?? undefined);
     sendData(res, { order });
   }),
 );

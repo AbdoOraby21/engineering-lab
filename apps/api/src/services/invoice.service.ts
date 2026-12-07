@@ -121,30 +121,24 @@ function shapeSegments(text: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Font: embed Arial (ships with Windows/most systems; covers Arabic glyphs).
-// For production, replace with a Cairo TTF for the best Arabic rendering.
+// Fonts: DejaVu Sans (covers Arabic presentation forms) embedded in the bundle
+// so invoice generation works on read-only serverless filesystems.
 // ---------------------------------------------------------------------------
 
-function findFontPath(): string | null {
-  const candidates = [
-    'C:/Windows/Fonts/arial.ttf',
-    'C:/Windows/Fonts/Arial.ttf',
-    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-    '/System/Library/Fonts/Supplemental/Arial.ttf',
-  ];
-  for (const c of candidates) {
-    try {
-      if (existsSync(c)) {
-        return c;
-      }
-    } catch {
-      // ignore
-    }
+let fontCache: { regular: Buffer; bold: Buffer } | null = null;
+async function loadFonts(): Promise<{ regular: Buffer; bold: Buffer }> {
+  if (!fontCache) {
+    const [{ FONT_REGULAR_BASE64 }, { FONT_BOLD_BASE64 }] = await Promise.all([
+      import('../assets/font-regular.js'),
+      import('../assets/font-bold.js'),
+    ]);
+    fontCache = {
+      regular: Buffer.from(FONT_REGULAR_BASE64, 'base64'),
+      bold: Buffer.from(FONT_BOLD_BASE64, 'base64'),
+    };
   }
-  return null;
+  return fontCache;
 }
-
-const FONT_PATH = findFontPath();
 
 async function settingString(key: string, fallback: string): Promise<string> {
   try {
@@ -164,13 +158,15 @@ async function settingString(key: string, fallback: string): Promise<string> {
 // ---------------------------------------------------------------------------
 
 const invoiceCacheDir = join(env.UPLOAD_DIR, 'invoices');
-mkdirSync(invoiceCacheDir, { recursive: true });
 
 function cachePath(orderNumber: string): string {
   return join(invoiceCacheDir, `${orderNumber}.pdf`);
 }
 
 function cachedPdfBytes(orderNumber: string): Buffer | null {
+  if (process.env.VERCEL) {
+    return null;
+  }
   try {
     const p = cachePath(orderNumber);
     if (existsSync(p)) {
@@ -183,6 +179,9 @@ function cachedPdfBytes(orderNumber: string): Buffer | null {
 }
 
 function writeCache(orderNumber: string, pdf: Buffer): void {
+  if (process.env.VERCEL) {
+    return;
+  }
   try {
     writeFileSyncSafe(cachePath(orderNumber), pdf);
   } catch (error) {
@@ -202,6 +201,20 @@ function writeFileSyncSafe(filePath: string, data: Buffer): void {
 // PDF generation.
 // ---------------------------------------------------------------------------
 
+/** Shape Arabic and reverse into visual (LTR) order for PDFKit, which has no bidi support. */
+export function visualArabic(text: string): string {
+  const shaped = shapeSegments(text);
+  const hasArabic = [...shaped].some((c) => /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(c));
+  if (!hasArabic) {
+    return text;
+  }
+  const tokens = shaped.split(/(\s+)/).filter((t) => t.length > 0);
+  const out = tokens.map((t) =>
+    /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(t) ? [...t].reverse().join('') : t,
+  );
+  return out.reverse().join('');
+}
+
 export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
   const cached = cachedPdfBytes(order.orderNumber);
   if (cached) {
@@ -212,11 +225,17 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
   const storeNameAr = await settingString('store.nameAr', 'Engineering Lab');
   const storeAddressAr = await settingString('contact.addressAr', 'أسيوط، مصر');
   const storeAddressEn = await settingString('contact.addressEn', 'Assiut, Egypt');
-  const logoBuffer = await loadLogoBuffer(await resolveLogoUrl());
+  let logoBuffer: Buffer | null = null;
+  try {
+    logoBuffer = await loadLogoBuffer(await resolveLogoUrl());
+  } catch {
+    logoBuffer = null;
+  }
+  const fonts = await loadFonts();
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ size: 'A4', margin: 54, autoFirstPage: false });
+      const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
       const chunks: Buffer[] = [];
       doc.on('data', (chunk: Buffer) => chunks.push(chunk));
       doc.on('end', () => {
@@ -226,167 +245,150 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
       });
       doc.on('error', reject);
 
-      const baseFont = FONT_PATH ? 'Arial' : 'Helvetica';
-      const boldFont = FONT_PATH ? 'Arial-Bold' : 'Helvetica-Bold';
-      if (FONT_PATH) {
-        doc.registerFont('Arial', FONT_PATH);
-        doc.registerFont('Arial-Bold', FONT_PATH);
-      }
-      doc.font(baseFont).fontSize(10);
-
-      const pageW = doc.page.width;
-      const pageH = doc.page.height;
-      const margin = 54;
-
-      // ---------- Page 1 ----------
+      doc.registerFont('EL-Regular', fonts.regular);
+      doc.registerFont('EL-Bold', fonts.bold);
       doc.addPage();
 
+      const W = doc.page.width;
+      const M = 48;
+      const L = M;
+      const R = W - M;
+      const BRAND = '#0F766E';
+      const MUTED = '#64748B';
+
+      // One-line text helpers (never wrap, never auto-paginate).
+      const put = (
+        text: string,
+        x: number,
+        y: number,
+        opts: { w: number; align: 'left' | 'right' | 'center'; bold?: boolean; size?: number; color?: string },
+      ) => {
+        doc.font(opts.bold ? 'EL-Bold' : 'EL-Regular').fontSize(opts.size ?? 9.5).fillColor(opts.color ?? '#0F172A');
+        // Mixed English | Arabic strings are drawn as separate pieces so each
+        // piece is shaped and ordered on its own.
+        const pieces = text.split(' | ').map((piece) =>
+          /[\u0600-\u06FF]/.test(piece) ? piece.replace(/ /g, '\u2002') : piece,
+        );
+        const gap = 8;
+        const widths = pieces.map((piece) => doc.widthOfString(piece));
+        const total = widths.reduce((sum, w) => sum + w, 0) + gap * (pieces.length - 1);
+        let cursor = opts.align === 'left' ? x : opts.align === 'right' ? x + opts.w - total : x + (opts.w - total) / 2;
+        pieces.forEach((piece, index) => {
+          doc.text(piece, cursor, y, { lineBreak: false });
+          cursor += widths[index]! + gap;
+        });
+      };
+      const left = (t: string, y: number, o: { bold?: boolean; size?: number; color?: string; w?: number } = {}) =>
+        put(t, L, y, { ...o, w: o.w ?? 240, align: 'left' });
+      const right = (t: string, y: number, o: { bold?: boolean; size?: number; color?: string; w?: number } = {}) => {
+        const w = o.w ?? 240;
+        put(t, R - w, y, { ...o, w, align: 'right' });
+      };
+
+      // Header
+      let y = M;
       if (logoBuffer) {
         try {
-          doc.image(logoBuffer, (pageW - 36) / 2, margin + 16, { width: 36, height: 36 });
+          doc.image(logoBuffer, W / 2 - 22, y, { width: 44, height: 44 });
         } catch (error) {
           logger.warn({ err: error }, 'Failed to render invoice logo');
         }
       }
+      left(storeName, y + 4, { bold: true, size: 16, color: BRAND });
+      left(storeAddressEn, y + 26, { size: 9, color: MUTED });
+      right(storeNameAr, y + 4, { bold: true, size: 16, color: BRAND });
+      right(storeAddressAr, y + 26, { size: 9, color: MUTED });
 
-      doc.font(boldFont).fontSize(17);
-      doc.text(storeNameAr, margin, margin, { align: 'right' });
-      doc.font(baseFont).fontSize(9);
-      doc.text(storeAddressAr, margin, margin + 18, { align: 'right' });
-
-      doc.font(boldFont).fontSize(17);
-      doc.text(storeName, pageW - margin, margin, { align: 'left' });
-      doc.font(baseFont).fontSize(9);
-      doc.text(storeAddressEn, pageW - margin, margin + 18, { align: 'left' });
-
-      // Invoice title (centered)
-      let y = margin + 64;
-      doc.font(boldFont).fontSize(20);
-      doc.text('فاتورة / INVOICE', margin, y, { align: 'center', width: pageW - 2 * margin });
-      y += 30;
-
-      // Meta table: order number & date (right = Arabic, left = English)
-      doc.font(baseFont).fontSize(9.5);
-      const orderDate = new Date(order.createdAt).toLocaleDateString('ar-EG');
-      const orderDateEn = new Date(order.createdAt).toLocaleDateString('en-GB');
-
-      const metaTop = y;
-      doc.text('رقم الفاتورة:', margin, metaTop, { align: 'right', width: 130 });
-      doc.text(order.orderNumber, pageW - margin, metaTop, { align: 'left', width: 130 });
-      doc.text('التاريخ:', margin, metaTop + 16, { align: 'right', width: 130 });
-      doc.text(orderDate, pageW - margin, metaTop + 16, { align: 'left', width: 130 });
-      doc.text('Invoice #:', pageW - margin, metaTop + 32, { align: 'left', width: 130 });
-      doc.text(order.orderNumber, margin, metaTop + 32, { align: 'right', width: 130 });
-      doc.text('Date:', pageW - margin, metaTop + 32, { align: 'left', width: 130 });
-      doc.text(orderDateEn, margin, metaTop + 32, { align: 'right', width: 130 });
-
-      y = metaTop + 60;
-
-      // Customer / address block
-      doc.font(boldFont).fontSize(10);
-      doc.text('العميل / Bill to', margin, y, { align: 'right' });
-      doc.text('Customer / Bill to', pageW - margin, y, { align: 'left' });
+      y += 70;
+      doc.moveTo(L, y).lineTo(R, y).lineWidth(1).strokeColor(BRAND).stroke();
       y += 14;
-      doc.font(baseFont).fontSize(9.5);
-      const customerName = shapeSegments(order.contactName);
-      doc.text(customerName, margin, y, { align: 'right', width: pageW / 2 - margin });
-      doc.text(order.contactEmail, pageW - margin, y, { align: 'left', width: pageW / 2 - margin });
-      y += 14;
-      doc.text(shapeSegments(order.contactPhone), margin, y, { align: 'right', width: pageW / 2 - margin });
-      const addressSnapshot = (order.addressSnapshot ?? {}) as Record<string, unknown>;
-      const addrLine = [
-        addressSnapshot.building,
-        addressSnapshot.street,
-        addressSnapshot.city,
-        addressSnapshot.governorate,
-      ].filter(Boolean).join('، ');
-      doc.text(shapeSegments(addrLine), margin, y + 14, { align: 'right', width: pageW / 2 - margin });
-      y += 40;
+      put('INVOICE  |  فاتورة', L, y, { w: R - L, align: 'center', bold: true, size: 18 });
+      y += 36;
 
-      // Items table header
-      const tableTop = y;
-      const colX = {
-        no: margin,
-        sku: margin + 40,
-        name: margin + 130,
-        qty: pageW - margin - 130,
-        unit: pageW - margin - 80,
-        total: pageW - margin - 20,
+      // Meta rows: English label (left) · value (centre) · Arabic label (right)
+      const date = new Date(order.createdAt);
+      const metaRow = (en: string, value: string, ar: string) => {
+        left(en, y, { w: 140, color: MUTED });
+        put(value, L + 140, y, { w: R - L - 280, align: 'center', bold: true });
+        right(ar, y, { w: 140, color: MUTED });
+        y += 18;
       };
-      doc.font(boldFont).fontSize(8.5);
-      doc.text('#', colX.no, tableTop, { align: 'right', width: 25 });
-      doc.text('SKU', colX.sku, tableTop, { align: 'right', width: 70 });
-      doc.text('الصنف / Item', colX.name, tableTop, { align: 'right' });
-      doc.text('الكمية', colX.qty, tableTop, { align: 'right', width: 40 });
-      doc.text('السعر', colX.unit, tableTop, { align: 'right', width: 60 });
-      doc.text('المجموع', colX.total, tableTop, { align: 'right', width: 50 });
+      metaRow('Invoice #', order.orderNumber, 'رقم الفاتورة');
+      metaRow('Date', date.toLocaleDateString('en-GB'), 'التاريخ');
+      metaRow('Payment method', order.paymentMethod, 'طريقة الدفع');
+      y += 10;
 
-      y = tableTop + 20;
-      for (const [i, item] of order.items.entries()) {
-        const nameAr = item.nameAr || item.nameEn;
-        doc.font(baseFont).fontSize(8.5);
-        doc.text(String(i + 1), colX.no, y, { align: 'right', width: 25 });
-        doc.text(item.sku, colX.sku, y, { align: 'right', width: 70 });
-        doc.text(shapeSegments(nameAr), colX.name, y, { align: 'right' });
-        doc.text(String(item.qty), colX.qty, y, { align: 'right', width: 40 });
-        doc.text(formatEGP(item.unitPrice), colX.unit, y, { align: 'right', width: 60 });
-        doc.text(formatEGP(item.lineTotal), colX.total, y, { align: 'right', width: 50 });
-        y += 16;
-        if (y > pageH - 120) {
-          doc.addPage();
-          y = margin;
-          doc.font(boldFont).fontSize(8.5);
-          doc.text('#', colX.no, y, { align: 'right', width: 25 });
-          doc.text('SKU', colX.sku, y, { align: 'right', width: 70 });
-          doc.text('الصنف / Item', colX.name, y, { align: 'right' });
-          doc.text('الكمية', colX.qty, y, { align: 'right', width: 40 });
-          doc.text('السعر', colX.unit, y, { align: 'right', width: 60 });
-          doc.text('المجموع', colX.total, y, { align: 'right', width: 50 });
-          y += 20;
-        }
-      }
-
-      y += 8;
-      doc.moveTo(margin, y).lineTo(pageW - margin, y).stroke();
+      // Bill to
+      const snap = (order.addressSnapshot ?? {}) as Record<string, unknown>;
+      const addr = [snap.building, snap.street, snap.city, snap.governorate].filter(Boolean).join(', ');
+      left('Bill to', y, { bold: true, color: BRAND });
+      right('العميل', y, { bold: true, color: BRAND });
+      y += 16;
+      put(order.contactName, L, y, { w: R - L, align: 'left' });
       y += 14;
+      put(order.contactEmail, L, y, { w: R - L, align: 'left', color: MUTED });
+      y += 14;
+      put(order.contactPhone, L, y, { w: R - L, align: 'left', color: MUTED });
+      y += 14;
+      if (addr) {
+        put(addr, L, y, { w: R - L, align: 'left', color: MUTED });
+        y += 14;
+      }
+      y += 12;
 
-      const totals: [string, number][] = [
-        ['المجموع الفرعي / Subtotal', order.subtotal],
-        ['الخصم / Discount', order.discountTotal],
-        ['الشحن / Shipping', order.shippingFee],
-        ['الإجمالي / Total', order.total],
-      ];
-      doc.font(boldFont).fontSize(9.5);
-      for (const [label, value] of totals) {
-        doc.text(shapeSegments(label), colX.name, y, { align: 'right' });
-        doc.text(formatEGP(value), colX.total, y, { align: 'right', width: 60 });
-        y += 16;
+      // Items table
+      const col = { no: L, sku: L + 24, name: L + 100, qty: R - 210, unit: R - 150, total: R - 70 };
+      const header = (yy: number) => {
+        doc.rect(L, yy - 4, R - L, 20).fillColor('#F1F5F9').fill();
+        put('#', col.no, yy, { w: 20, align: 'left', bold: true, size: 8.5 });
+        put('SKU', col.sku, yy, { w: 70, align: 'left', bold: true, size: 8.5 });
+        put('Item | الصنف', col.name, yy, { w: 200, align: 'left', bold: true, size: 8.5 });
+        put('Qty | الكمية', col.qty, yy, { w: 56, align: 'right', bold: true, size: 8.5 });
+        put('Price | السعر', col.unit, yy, { w: 76, align: 'right', bold: true, size: 8.5 });
+        put('Total | المجموع', col.total, yy, { w: 70, align: 'right', bold: true, size: 8.5 });
+      };
+      header(y);
+      y += 24;
+      for (const [i, item] of order.items.entries()) {
+        if (y > doc.page.height - 190) {
+          doc.addPage();
+          y = M;
+          header(y);
+          y += 24;
+        }
+        const name = item.nameAr || item.nameEn;
+        put(String(i + 1), col.no, y, { w: 20, align: 'left', size: 8.5 });
+        put(item.sku, col.sku, y, { w: 70, align: 'left', size: 8.5 });
+        put(name, col.name, y, { w: 200, align: 'left', size: 8.5 });
+        put(String(item.qty), col.qty, y, { w: 56, align: 'right', size: 8.5 });
+        put(formatEGP(item.unitPrice), col.unit, y, { w: 76, align: 'right', size: 8.5 });
+        put(formatEGP(item.lineTotal), col.total, y, { w: 70, align: 'right', size: 8.5 });
+        y += 18;
+        doc.moveTo(L, y - 4).lineTo(R, y - 4).lineWidth(0.4).strokeColor('#E2E8F0').stroke();
       }
 
-      y += 20;
-      doc.font(baseFont).fontSize(8);
-      doc.fillColor('#64748B');
-      doc.text(
-        'EGP = Egyptian Pound. All amounts are integer piasters (100 piasters = 1 EGP).',
-        margin,
-        y,
-        { align: 'right', width: pageW - 2 * margin },
-      );
-      doc.fillColor('#000000');
-
-      // Payment method
-      y += 24;
-      doc.font(boldFont).fontSize(9.5);
-      doc.text('طريقة الدفع / Payment method:', margin, y, { align: 'right', width: 150 });
-      doc.text(order.paymentMethod, pageW - margin, y, { align: 'left', width: 150 });
+      // Totals
+      y += 10;
+      const totalRow = (en: string, ar: string, value: number, strong = false) => {
+        put(`${en} | ${ar}`, R - 280, y, { w: 190, align: 'right', bold: strong, size: strong ? 11 : 9.5 });
+        put(formatEGP(value), R - 86, y, { w: 86, align: 'right', bold: strong, size: strong ? 11 : 9.5, color: strong ? BRAND : '#0F172A' });
+        y += strong ? 22 : 17;
+      };
+      totalRow('Subtotal', 'المجموع الفرعي', order.subtotal);
+      if (order.discountTotal > 0) {
+        totalRow('Discount', 'الخصم', -order.discountTotal);
+      }
+      totalRow('Shipping', 'الشحن', order.shippingFee);
+      doc.moveTo(R - 280, y - 2).lineTo(R, y - 2).lineWidth(0.8).strokeColor(BRAND).stroke();
+      y += 6;
+      totalRow('Total', 'الإجمالي', order.total, true);
 
       // Footer
-      const footerY = pageH - 60;
-      doc.font(baseFont).fontSize(7.5);
-      doc.fillColor('#64748B');
-      doc.text(`${storeName} — genuine electronics parts with technical support.`, margin, footerY, {
+      put(`${storeName}  |  Thank you for your order  |  شكراً لتسوقكم معنا`, L, doc.page.height - 56, {
+        w: R - L,
         align: 'center',
-        width: pageW - 2 * margin,
+        size: 8,
+        color: MUTED,
       });
 
       doc.end();

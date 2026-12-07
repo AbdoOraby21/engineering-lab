@@ -514,7 +514,9 @@
     "summary": "Order summary",
     "proofFailed": "Could not submit the payment proof. Check the details and the image, then try again",
     "copied": "Copied",
-    "referencePlaceholder": "Transaction reference (optional)"
+    "referencePlaceholder": "Transaction reference (optional)",
+    "invoiceFailed": "Could not download the invoice, please try again",
+    "cancelViaSupport": "To cancel this order, please contact customer service."
   },
   "orders": {
     "title": "My Orders",

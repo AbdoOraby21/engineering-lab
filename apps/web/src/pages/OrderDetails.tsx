@@ -1,11 +1,11 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Clock, CheckCircle2, AlertCircle, Download, Trash2, Loader2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronRight, Clock, CheckCircle2, AlertCircle, Download } from 'lucide-react';
 import { useAuthStore } from '../stores/auth.store';
 import { formatEGP } from '../lib/format';
 import { getCurrentLang } from '../lib/localized';
-import { getOrder, cancelOrder, getOrderInvoice } from '../lib/orderApi';
+import { getOrder, getOrderInvoice } from '../lib/orderApi';
 import { useUiStore } from '../stores/ui.store';
 import SeoHead from '../components/SeoHead';
 
@@ -33,10 +33,8 @@ export default function OrderDetailsPage() {
   const { t } = useTranslation();
   const { lang } = useParams<{ lang: string }>();
   const currentLang = getCurrentLang(lang);
-  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const addToast = useUiStore((state) => state.addToast);
-  const queryClient = useQueryClient();
 
   const orderNumber = useParams<{ orderNumber: string }>().orderNumber!;
 
@@ -44,15 +42,6 @@ export default function OrderDetailsPage() {
     queryKey: ['order', orderNumber],
     queryFn: () => getOrder(orderNumber),
     enabled: !!orderNumber,
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: () => cancelOrder(orderNumber),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['order'] });
-      navigate(`/${currentLang}/orders`);
-    },
-    onError: () => addToast(t('order.cancelFailed'), 'error'),
   });
 
   const order = orderQuery.data;
@@ -97,7 +86,6 @@ export default function OrderDetailsPage() {
   const statusText = STATUS_LABEL[order.status]?.[currentLang === 'ar' ? 'ar' : 'en'] || order.status;
   void statusText;
   const currentStepIndex = STATUS_STEPS.indexOf(order.status);
-  const canCancel = ['PENDING_PAYMENT', 'PENDING_PAYMENT_REVIEW', 'CONFIRMED', 'PROCESSING'].includes(order.status);
 
   return (
     <div className="container-page animate-fade-in py-10">
@@ -200,27 +188,13 @@ export default function OrderDetailsPage() {
                       link.click();
                       URL.revokeObjectURL(url);
                     })
-                    .catch(() => addToast(t('order.cancelFailed'), 'error'));
+                    .catch(() => addToast(t('order.invoiceFailed'), 'error'));
                 }}
                 className="btn-outline w-full min-h-[44px]"
               >
                 <Download className="h-4 w-4 mr-2" /> {t('order.downloadInvoice')}
               </button>
-              {canCancel && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm(t('order.confirmCancel'))) {
-                      cancelMutation.mutate();
-                    }
-                  }}
-                  disabled={cancelMutation.isPending}
-                  className="btn-outline w-full min-h-[44px] text-red-600 border-red-600/50 hover:bg-red-50 disabled:opacity-50"
-                >
-                  {cancelMutation.isPending ? <Loader2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}{' '}
-                  {t('order.cancelOrder')}
-                </button>
-              )}
+              <p className="text-xs text-muted text-center">{t('order.cancelViaSupport')}</p>
             </div>
           </section>
         </div>
