@@ -352,7 +352,8 @@
     "zoom": "تكبير الصورة",
     "share": "مشاركة",
     "linkCopied": "تم نسخ الرابط",
-    "datasheet": "الداتا شيت"
+    "datasheet": "الداتا شيت",
+    "minOrder": "الحد الأدنى للطلب: {{count}} قطعة"
   },
   "support": {
     "backToTickets": "العودة إلى التذاكر",

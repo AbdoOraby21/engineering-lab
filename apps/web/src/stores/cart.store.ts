@@ -18,7 +18,13 @@ export interface CartItem {
   sku: string;
   qty: number;
   maxStock: number;
+  minQty?: number;
   isBundle: boolean;
+}
+
+/** Smallest quantity a customer may order (never above what is in stock). */
+export function itemMinQty(item: { minQty?: number; maxStock: number }): number {
+  return Math.max(1, Math.min(item.minQty ?? 1, item.maxStock));
 }
 
 export interface AddCartItem {
@@ -31,6 +37,7 @@ export interface AddCartItem {
     price: number;
     compareAtPrice: number | null;
     stock: number;
+    minOrderQty?: number;
     isBundle: boolean;
   };
   variant?: { id: string; nameAr: string; nameEn: string; priceDelta: number; stock: number; sku?: string } | null;
@@ -72,10 +79,11 @@ export const useCartStore = create<CartState>()(
         const productStock = 'stock' in product ? product.stock : 0;
         const price = variant ? productPrice + variant.priceDelta : productPrice;
         const maxStock = variant ? variant.stock : productStock;
+        const minQty = Math.max(1, Math.min('minOrderQty' in product ? product.minOrderQty ?? 1 : 1, maxStock));
         const id = cartItemId(product.id, variant?.id);
         set((state) => {
           const existing = state.items.find((item) => item.id === id);
-          const nextQty = Math.max(1, Math.min(maxStock, (existing?.qty ?? 0) + qty));
+          const nextQty = Math.max(minQty, Math.min(maxStock, (existing?.qty ?? 0) + qty));
           const item: CartItem = {
             id,
             productId: product.id,
@@ -92,6 +100,7 @@ export const useCartStore = create<CartState>()(
             sku: variant?.sku ?? (product as { sku?: string }).sku ?? '',
             qty: nextQty,
             maxStock,
+            minQty,
             isBundle: product.isBundle,
           };
           const others = state.items.filter((entry) => entry.id !== id);
@@ -103,7 +112,7 @@ export const useCartStore = create<CartState>()(
           items: state.items.flatMap((item) => {
             if (item.id !== id) return [item];
             if (qty <= 0) return [];
-            return [{ ...item, qty: Math.min(item.maxStock, qty) }];
+            return [{ ...item, qty: Math.max(itemMinQty(item), Math.min(item.maxStock, qty)) }];
           }),
         })),
       removeItem: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
@@ -125,7 +134,8 @@ export const useCartStore = create<CartState>()(
                 price: product.price + (item.priceDelta ?? 0),
                 compareAtPrice: product.compareAtPrice,
                 maxStock: product.stock,
-                qty: Math.min(item.qty, product.stock),
+                minQty: product.minOrderQty ?? 1,
+                qty: Math.max(Math.min(product.minOrderQty ?? 1, product.stock), Math.min(item.qty, product.stock)),
                 isBundle: product.isBundle,
               },
             ];

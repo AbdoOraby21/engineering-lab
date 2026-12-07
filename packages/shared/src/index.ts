@@ -366,6 +366,7 @@ export interface ProductCardDto {
   compareAtPrice: number | null;
   discountPercent: number | null;
   stock: number;
+  minOrderQty?: number;
   isFeatured: boolean;
   isNew: boolean;
   isBundle: boolean;
@@ -882,6 +883,7 @@ export const adminCreateProductSchema = z
     compareAtPrice: z.coerce.number().int().min(0).nullish(),
     stock: z.coerce.number().int().min(0, 'stock cannot be negative').default(0),
     lowStockThreshold: z.coerce.number().int().min(0).max(10000).default(5),
+    minOrderQty: z.coerce.number().int().min(1).max(10000).default(1),
     weightGrams: z.coerce.number().int().min(0).nullish(),
     brandId: z.string().trim().min(1).max(64).nullish(),
     categoryId: z.string().trim().min(1, 'Category is required').max(64),
@@ -919,6 +921,7 @@ export const adminUpdateProductSchema = z
     price: z.coerce.number().int().min(0).optional(),
     compareAtPrice: z.coerce.number().int().min(0).nullish(),
     lowStockThreshold: z.coerce.number().int().min(0).max(10000).optional(),
+    minOrderQty: z.coerce.number().int().min(1).max(10000).optional(),
     weightGrams: z.coerce.number().int().min(0).nullish(),
     brandId: z.string().trim().min(1).max(64).nullish(),
     categoryId: z.string().trim().min(1).max(64).optional(),

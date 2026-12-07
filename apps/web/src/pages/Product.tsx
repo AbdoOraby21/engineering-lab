@@ -87,6 +87,11 @@ export default function ProductPage() {
     setQty(1);
   }, [slug]);
 
+  const minQty = Math.max(1, Math.min(product?.minOrderQty ?? 1, selectedStockForMin(product, variantId)));
+  useEffect(() => {
+    setQty((current) => Math.max(current, minQty));
+  }, [minQty]);
+
   useEffect(() => {
     if (product) addRecent(product.id);
   }, [product, addRecent]);
@@ -332,7 +337,7 @@ export default function ProductPage() {
                         disabled={disabled}
                         onClick={() => {
                           setVariantId(variant.id);
-                          setQty(1);
+                          setQty(Math.max(1, Math.min(product.minOrderQty ?? 1, variant.stock)));
                         }}
                         className={`rounded-xl border px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${selected ? 'border-brand bg-brand/10 font-semibold text-brand' : 'border-line bg-surface2 text-content hover:border-brand/50'}`}
                       >
@@ -355,7 +360,10 @@ export default function ProductPage() {
             ) : null}
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <QuantityStepper value={qty} max={Math.max(stock, 1)} onChange={setQty} />
+              <QuantityStepper value={qty} min={minQty} max={Math.max(stock, 1)} onChange={setQty} />
+              {minQty > 1 ? (
+                <p className="mt-2 text-xs text-muted">{t('product.minOrder', { count: minQty })}</p>
+              ) : null}
               <button type="button" disabled={outOfStock} onClick={addToCartAndOpen} className="btn-primary min-h-[44px] flex-1 px-4 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none">
                 <ShoppingCart className="h-4 w-4" />
                 {t('cart.addToCart')}
@@ -574,4 +582,13 @@ export default function ProductPage() {
       ) : null}
     </div>
   );
+}
+
+function selectedStockForMin(
+  product: { stock: number; availableStock?: number; variants: { id: string; stock: number }[] } | undefined,
+  variantId: string | null,
+): number {
+  if (!product) return 1;
+  const variant = variantId ? product.variants.find((v) => v.id === variantId) : null;
+  return variant ? variant.stock : product.availableStock ?? product.stock;
 }

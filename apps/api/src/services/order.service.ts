@@ -49,6 +49,7 @@ type CartItemWithProduct = {
     nameEn: string;
     price: number;
     stock: number;
+    minOrderQty?: number;
     isActive: boolean;
     type: 'SIMPLE' | 'BUNDLE';
     images: { url: string }[];
@@ -160,7 +161,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput) {
             product: {
               select: {
                 id: true, slug: true, sku: true, nameAr: true, nameEn: true,
-                price: true, stock: true, isActive: true, type: true,
+                price: true, stock: true, minOrderQty: true, isActive: true, type: true,
                 images: { take: 1, orderBy: { sortOrder: 'asc' }, select: { url: true } },
               },
             },
@@ -232,6 +233,10 @@ export async function placeOrder(userId: string, input: PlaceOrderInput) {
         }
         unitPrice = product.price + variant.priceDelta;
         maxStock = variant.stock;
+      }
+      const minQty = Math.min(product.minOrderQty ?? 1, maxStock);
+      if (item.qty < minQty) {
+        throw new AppError(409, ErrorCodes.INSUFFICIENT_STOCK, `Minimum order for ${product.nameEn} is ${minQty} unit(s)`);
       }
       if (item.qty > maxStock) {
         throw new AppError(409, ErrorCodes.INSUFFICIENT_STOCK, `Only ${maxStock} unit(s) available for ${product.nameEn}`);
