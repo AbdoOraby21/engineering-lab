@@ -321,10 +321,10 @@ export async function notifyOrderDelivered(
 ): Promise<void> {
   const isAr = locale === 'ar';
   const body = isAr
-    ? `تم تسليم طلب رقم ${orderNumber}. شكرًا لتعاملك معنا!`
-    : `Order #${orderNumber} has been delivered. Thank you for shopping with us!`;
+    ? `تم تسليم طلب رقم ${orderNumber}. شكرًا لتعاملك معنا! يهمنا رأيك، قيّم المنتجات اللي اشتريتها من صفحة الطلب.`
+    : `Order #${orderNumber} has been delivered. Thank you for shopping with us! We'd love your feedback, rate the products from your order page.`;
   const subject = isAr ? `تم التوصيل - ${orderNumber}` : `Order delivered - ${orderNumber}`;
-  const html = await layout(locale, subject, body, isAr ? 'تقييم المنتجات' : 'Review products', `${env.WEB_URL}/${locale}/catalog`);
+  const html = await layout(locale, subject, body, isAr ? 'قيّم منتجاتك' : 'Rate your products', `${env.WEB_URL}/${locale}/orders/${orderNumber}`);
   await sendEmail({ to: email, subject, html, text: body });
   await logNotification({ userId, channel: 'EMAIL', template: 'order.delivered', locale, payload: { orderNumber }, status: 'SENT' });
   await notifyWhatsApp(userId, locale, `whatsapp.order.delivered`, {

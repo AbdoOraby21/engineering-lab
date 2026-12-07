@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Clock, CheckCircle2, AlertCircle, Download } from 'lucide-react';
+import { fetchByIds } from '../lib/catalogApi';
+import { ChevronRight, Clock, CheckCircle2, AlertCircle, Download, Star } from 'lucide-react';
 import { useAuthStore } from '../stores/auth.store';
 import { formatEGP } from '../lib/format';
 import { getCurrentLang } from '../lib/localized';
@@ -45,6 +46,13 @@ export default function OrderDetailsPage() {
   });
 
   const order = orderQuery.data;
+
+  const slugsQuery = useQuery({
+    queryKey: ['order-item-slugs', order?.orderNumber],
+    queryFn: () => fetchByIds([...new Set(order!.items.map((item) => item.productId))]),
+    enabled: order?.status === 'DELIVERED',
+  });
+  const slugByProduct = new Map((slugsQuery.data ?? []).map((product) => [product.id, product.slug]));
 
   if (!user) {
     return (
@@ -98,6 +106,12 @@ export default function OrderDetailsPage() {
 
       <h1 className="text-3xl font-bold text-content">{t('order.orderDetails')}</h1>
 
+      {order.status === 'DELIVERED' ? (
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-brand/30 bg-brand/5 p-4 text-sm text-content">
+          <Star className="h-5 w-5 shrink-0 text-brand" /> {t('order.rateBanner')}
+        </div>
+      ) : null}
+
       <div className="mt-6 grid gap-4 lg:grid-cols-4">
         <div className="lg:col-span-3 space-y-4">
           <section className="card p-5">
@@ -144,8 +158,16 @@ export default function OrderDetailsPage() {
                   {order.items.map((item) => (
                     <tr key={item.id} className="border-b border-line/50">
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-content dir-ltr">{item.nameEn}</div>
+                        <div className="font-semibold text-content">{currentLang === 'ar' ? item.nameAr || item.nameEn : item.nameEn}</div>
                         <div className="text-xs text-muted dir-ltr">{item.sku}</div>
+                        {order.status === 'DELIVERED' && slugByProduct.get(item.productId) ? (
+                          <Link
+                            to={`/${currentLang}/products/${slugByProduct.get(item.productId)}#reviews`}
+                            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                          >
+                            <Star className="h-3 w-3" /> {t('order.rateProduct')}
+                          </Link>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-muted text-right dir-ltr">{item.qty}</td>
                       <td className="px-4 py-3 text-muted text-right dir-ltr">{formatEGP(item.unitPrice, currentLang)}</td>
@@ -185,8 +207,10 @@ export default function OrderDetailsPage() {
                       const link = document.createElement('a');
                       link.href = url;
                       link.download = `invoice-${order.orderNumber}.pdf`;
+                      document.body.appendChild(link);
                       link.click();
-                      URL.revokeObjectURL(url);
+                      link.remove();
+                      setTimeout(() => URL.revokeObjectURL(url), 10_000);
                     })
                     .catch(() => addToast(t('order.invoiceFailed'), 'error'));
                 }}

@@ -57,6 +57,7 @@ const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminNotAuthorized = lazy(() => import('./pages/admin/NotAuthorized'));
 const AdminProducts = lazy(() => import('./pages/admin/Products'));
+const AdminReviews = lazy(() => import('./pages/admin/Reviews'));
 const SettingsPage = lazy(() => import('./pages/admin/Settings'));
 
 // Static pages
@@ -174,6 +175,7 @@ export default function App() {
           <Route path="orders" element={<AdminOrders />} />
           <Route path="catalog" element={<AdminProducts />} />
           <Route path="customers" element={<AdminCustomers />} />
+          <Route path="reviews" element={<AdminReviews />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to=".." replace />} />
         </Route>

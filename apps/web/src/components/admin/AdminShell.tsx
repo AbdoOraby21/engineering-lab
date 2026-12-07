@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Users, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Star, Store, Users, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { getCurrentLang } from '../../lib/localized';
 import { useAuthStore } from '../../stores/auth.store';
@@ -14,6 +14,7 @@ const NAV = [
   { to: '', end: true, icon: LayoutDashboard, ar: 'نظرة عامة', en: 'Overview' },
   { to: 'orders', icon: ShoppingBag, ar: 'الطلبات', en: 'Orders' },
   { to: 'catalog', icon: Package, ar: 'المنتجات', en: 'Products' },
+  { to: 'reviews', icon: Star, ar: 'التقييمات', en: 'Reviews' },
   { to: 'customers', icon: Users, ar: 'العملاء', en: 'Customers' },
   { to: 'settings', icon: Settings, ar: 'الإعدادات', en: 'Settings' },
 ];

@@ -517,7 +517,9 @@
     "copied": "Copied",
     "referencePlaceholder": "Transaction reference (optional)",
     "invoiceFailed": "Could not download the invoice, please try again",
-    "cancelViaSupport": "To cancel this order, please contact customer service."
+    "cancelViaSupport": "To cancel this order, please contact customer service.",
+    "rateProduct": "Rate this product",
+    "rateBanner": "Got your order? Rate your products to help other shoppers"
   },
   "orders": {
     "title": "My Orders",
