@@ -291,7 +291,7 @@ export default function ProductCard({ product, home = false }: ProductCardProps)
           ) : null}
         </div>
 
-        <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
           <button
             type="button"
             disabled={outOfStock}
@@ -300,7 +300,7 @@ export default function ProductCard({ product, home = false }: ProductCardProps)
               addToast(t('cart.added'), 'success');
               setCartOpen(true);
             }}
-            className="btn-primary min-h-[44px] px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary min-h-[44px] whitespace-nowrap px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ShoppingCart className="h-3.5 w-3.5" />
             {t('cart.addToCart')}
@@ -312,7 +312,7 @@ export default function ProductCard({ product, home = false }: ProductCardProps)
               addToCart({ product, qty: 1 });
               navigate(`/${currentLang}/cart`);
             }}
-            className="btn-secondary min-h-[44px] px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-secondary min-h-[44px] whitespace-nowrap px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t('cart.buyNow')}
           </button>

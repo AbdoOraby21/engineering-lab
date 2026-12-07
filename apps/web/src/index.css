@@ -82,6 +82,10 @@
     @apply btn border border-line bg-surface text-content hover:border-brand/50 hover:text-brand;
   }
 
+  .btn-outline {
+    @apply btn border border-line bg-transparent text-content hover:border-brand/50 hover:text-brand;
+  }
+
   .btn-ghost {
     @apply btn text-muted hover:bg-surface2 hover:text-content;
   }
