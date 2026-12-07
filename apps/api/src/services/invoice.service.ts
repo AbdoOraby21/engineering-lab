@@ -235,7 +235,14 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
+      const doc = new PDFDocument({
+        size: 'A4',
+        margin: 0,
+        autoFirstPage: false,
+        // Our embedded TTF is the default font, so PDFKit never loads its built-in Helvetica
+        // (that module cannot be resolved inside the Vercel bundle).
+        font: fonts.regular as unknown as string,
+      });
       const chunks: Buffer[] = [];
       doc.on('data', (chunk: Buffer) => chunks.push(chunk));
       doc.on('end', () => {

@@ -17,6 +17,19 @@ const STATUS_LABEL: Record<string, { ar: string; en: string }> = {
   DELIVERED: { ar: 'تم التوصيل', en: 'Delivered' },
   CANCELLED: { ar: 'ملغى', en: 'Cancelled' },
   EXPIRED: { ar: 'منتهي الصلاحية', en: 'Expired' },
+  RETURN_REQUESTED: { ar: 'طلب إرجاع', en: 'Return requested' },
+  RETURNED: { ar: 'تم الإرجاع', en: 'Returned' },
+  REFUNDED: { ar: 'تم الاسترداد', en: 'Refunded' },
+};
+
+const STATUS_HINT: Record<string, { ar: string; en: string }> = {
+  PENDING_PAYMENT: { ar: 'ارفع إيصال الدفع علشان نبدأ نجهز طلبك', en: 'Upload your payment proof so we can start' },
+  PENDING_PAYMENT_REVIEW: { ar: 'بنراجع الدفع دلوقتي', en: 'We are reviewing your payment' },
+  CONFIRMED: { ar: 'تمت الموافقة على الطلب', en: 'Order approved' },
+  PROCESSING: { ar: 'بنجهز طلبك', en: 'We are preparing your order' },
+  SHIPPED: { ar: 'طلبك خرج للشحن', en: 'Your order is on its way' },
+  DELIVERED: { ar: 'وصل طلبك، قيّم منتجاتك', en: 'Delivered, rate your products' },
+  CANCELLED: { ar: 'تم إلغاء الطلب', en: 'Order cancelled' },
 };
 
 const STATUS_COLOR: Record<string, string> = {
@@ -28,6 +41,9 @@ const STATUS_COLOR: Record<string, string> = {
   DELIVERED: 'text-green-700 bg-green-50',
   CANCELLED: 'text-red-700 bg-red-50',
   EXPIRED: 'text-red-700 bg-red-50',
+  RETURN_REQUESTED: 'text-amber-700 bg-amber-50',
+  RETURNED: 'text-muted bg-surface2',
+  REFUNDED: 'text-muted bg-surface2',
 };
 
 export default function MyOrdersPage() {
@@ -84,51 +100,53 @@ export default function MyOrdersPage() {
           <p className="mt-5 text-sm text-muted">{t('orders.empty')}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto border border-line rounded-xl">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-line bg-surface/30">
-                <th className="px-4 py-3 text-xs font-semibold text-muted uppercase">{t('orders.orderNumber')}</th>
-                <th className="px-4 py-3 text-xs font-semibold text-muted uppercase">{t('orders.date')}</th>
-                <th className="px-4 py-3 text-xs font-semibold text-muted uppercase">{t('orders.status')}</th>
-                <th className="px-4 py-3 text-xs font-semibold text-muted uppercase text-right">{t('orders.total')}</th>
-                <th className="px-4 py-3 text-xs font-semibold text-muted uppercase">{t('orders.action')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => {
-                const label = STATUS_LABEL[order.status]?.[currentLang === 'ar' ? 'ar' : 'en'] || order.status;
-                return (
-                  <tr key={order.orderNumber} className="border-b border-line/50 hover:bg-surface/30 transition">
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-content dir-ltr">{order.orderNumber}</div>
-                      <div className="text-xs text-muted">{order.contactName}</div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted dir-ltr">
-                      {new Date(order.createdAt).toLocaleDateString(currentLang)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_COLOR[order.status]}`}>
-                        {label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm font-semibold dir-ltr">{formatEGP(order.total, currentLang)}</td>
-                    <td className="px-4 py-3">
-                      {order.status === 'PENDING_PAYMENT' || order.status === 'PENDING_PAYMENT_REVIEW' ? (
-                        <Link to={`/${currentLang}/orders/${order.orderNumber}/pay`} className="btn-outline px-3 py-2 text-sm">
-                          {t('orders.pay')}
-                        </Link>
+        <div className="space-y-4">
+          {orders.map((order) => {
+            const isAr = currentLang === 'ar';
+            const label = STATUS_LABEL[order.status]?.[isAr ? 'ar' : 'en'] || order.status;
+            const hint = STATUS_HINT[order.status]?.[isAr ? 'ar' : 'en'];
+            const needsPayment = order.status === 'PENDING_PAYMENT' || order.status === 'PENDING_PAYMENT_REVIEW';
+            return (
+              <div key={order.orderNumber} className="card p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-content" dir="ltr">{order.orderNumber}</div>
+                    <div className="text-xs text-muted">{new Date(order.createdAt).toLocaleDateString(currentLang)}</div>
+                  </div>
+                  <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${STATUS_COLOR[order.status] ?? 'bg-surface2 text-muted'}`}>
+                    {label}
+                  </span>
+                </div>
+                {hint ? <p className="mt-2 text-sm text-muted">{hint}</p> : null}
+                <ul className="mt-3 space-y-2">
+                  {order.items.map((item) => (
+                    <li key={item.id} className="flex items-center gap-3 text-sm">
+                      {item.imageUrl ? (
+                        <img src={item.imageUrl} alt="" className="h-10 w-10 rounded-lg bg-white object-contain" />
                       ) : (
-                        <Link to={`/${currentLang}/orders/${order.orderNumber}`} className="btn-outline px-3 py-2 text-sm">
-                          {t('orders.view')}
-                        </Link>
+                        <div className="h-10 w-10 rounded-lg bg-surface2" />
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <span className="flex-1 text-content">{isAr ? item.nameAr || item.nameEn : item.nameEn}</span>
+                      <span className="text-muted" dir="ltr">×{item.qty}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                  <span className="font-bold text-brand" dir="ltr">{formatEGP(order.total, currentLang)}</span>
+                  <div className="flex gap-2">
+                    {needsPayment ? (
+                      <Link to={`/${currentLang}/orders/${order.orderNumber}/pay`} className="btn-primary px-3 py-2 text-sm">
+                        {t('orders.pay')}
+                      </Link>
+                    ) : null}
+                    <Link to={`/${currentLang}/orders/${order.orderNumber}`} className="btn-outline px-3 py-2 text-sm">
+                      {order.status === 'DELIVERED' ? (isAr ? 'تفاصيل وتقييم' : 'Details & rate') : t('orders.view')}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

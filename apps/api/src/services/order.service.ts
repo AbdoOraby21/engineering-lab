@@ -12,7 +12,12 @@ import { applyStockDelta } from './inventory.service.js';
 import { validateCoupon } from './coupon.service.js';
 import { getShippingFee } from './shipping.service.js';
 import { purchaseVerifier } from './purchase-verifier.js';
-import { notifyOrderPlaced } from './notification.service.js';
+import {
+  notifyOrderCancelled,
+  notifyOrderDelivered,
+  notifyOrderPlaced,
+  notifyOrderShipped,
+} from './notification.service.js';
 
 const ORDER_STATUS_SEQUENCE: Record<OrderStatus, OrderStatus[]> = {
   PENDING_PAYMENT: ['PENDING_PAYMENT_REVIEW', 'CANCELLED', 'EXPIRED'],
@@ -451,7 +456,7 @@ export async function cancelOrder(orderNumber: string, userId: string, reason?: 
 }
 
 export async function transitionOrderStatus(orderId: string, to: OrderStatus, actorId: string, note?: string) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order) {
       throw AppError.notFound('Order not found', ErrorCodes.NOT_FOUND);
@@ -475,8 +480,37 @@ export async function transitionOrderStatus(orderId: string, to: OrderStatus, ac
       where: { id: orderId },
       include: { items: true, proofs: true, returnRequests: true, statusHistory: { orderBy: { createdAt: 'desc' } } },
     });
-    return buildOrderDto(full as OrderInputForDto);
+    return {
+      dto: buildOrderDto(full as OrderInputForDto),
+      userId: order.userId,
+      orderNumber: order.orderNumber,
+      trackingCompany: updated.trackingCompany,
+      trackingNumber: updated.trackingNumber,
+    };
   });
+
+  // Customer e-mail after commit; a mail failure must never fail the status change.
+  try {
+    if (to === 'SHIPPED' || to === 'DELIVERED' || to === 'CANCELLED') {
+      const user = await prisma.user.findUnique({
+        where: { id: result.userId },
+        select: { id: true, email: true, locale: true },
+      });
+      if (user) {
+        const locale = (user.locale ?? 'ar') as 'ar' | 'en';
+        if (to === 'SHIPPED') {
+          await notifyOrderShipped(user.id, user.email, locale, result.orderNumber, result.trackingCompany, result.trackingNumber);
+        } else if (to === 'DELIVERED') {
+          await notifyOrderDelivered(user.id, user.email, locale, result.orderNumber);
+        } else {
+          await notifyOrderCancelled(user.id, user.email, locale, result.orderNumber, note ?? null);
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return result.dto;
 }
 
 export async function canReviewProduct(userId: string, productId: string): Promise<boolean> {

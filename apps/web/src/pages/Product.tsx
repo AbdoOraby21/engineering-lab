@@ -450,7 +450,7 @@ export default function ProductPage() {
         </section>
       ) : null}
 
-      <section className="mt-12">
+      <section className="mt-12 scroll-mt-24" id="reviews">
         <h2 className="mb-4 text-xl font-bold text-content">{t('product.reviews')}</h2>
         {reviewsQuery.data ? (
           <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
