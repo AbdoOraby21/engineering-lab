@@ -113,7 +113,7 @@ export default function OrderDetailsPage() {
       ) : null}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-4">
-        <div className="lg:col-span-3 space-y-4">
+        <div className="min-w-0 space-y-4 lg:col-span-3">
           <section className="card p-5">
             <h2 className="text-lg font-bold text-content mb-3">{t('order.statusAndTimeline')}</h2>
             <div className="space-y-4">
@@ -144,13 +144,13 @@ export default function OrderDetailsPage() {
 
           <section className="card p-5">
             <h2 className="text-lg font-bold text-content mb-3">{t('order.items')}</h2>
-            <div className="border border-line rounded-xl overflow-hidden">
-              <table className="w-full text-left">
+            <div className="overflow-x-auto rounded-xl border border-line">
+              <table className="w-full text-start">
                 <thead>
                   <tr className="border-b border-line bg-surface/30 text-xs">
                     <th className="px-4 py-3 font-semibold text-muted">{t('order.product')}</th>
                     <th className="px-4 py-3 font-semibold text-muted text-right">{t('order.qty')}</th>
-                    <th className="px-4 py-3 font-semibold text-muted text-right">{t('order.unitPrice')}</th>
+                    <th className="hidden px-4 py-3 text-right font-semibold text-muted sm:table-cell">{t('order.unitPrice')}</th>
                     <th className="px-4 py-3 font-semibold text-muted text-right">{t('order.lineTotal')}</th>
                   </tr>
                 </thead>
@@ -170,7 +170,7 @@ export default function OrderDetailsPage() {
                         ) : null}
                       </td>
                       <td className="px-4 py-3 text-muted text-right dir-ltr">{item.qty}</td>
-                      <td className="px-4 py-3 text-muted text-right dir-ltr">{formatEGP(item.unitPrice, currentLang)}</td>
+                      <td className="hidden px-4 py-3 text-right text-muted sm:table-cell" dir="ltr">{formatEGP(item.unitPrice, currentLang)}</td>
                       <td className="px-4 py-3 text-muted text-right dir-ltr">{formatEGP(item.lineTotal, currentLang)}</td>
                     </tr>
                   ))}
