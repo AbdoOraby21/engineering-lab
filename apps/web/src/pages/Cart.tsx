@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ShoppingCart, Truck, Trash2, AlertCircle } from 'lucide-react';
-import { cartCount, cartSubtotal, useCartStore } from '../stores/cart.store';
+import { cartCount, cartSubtotal, itemMinQty, useCartStore } from '../stores/cart.store';
 import { formatEGP } from '../lib/format';
 import { getCurrentLang, pick } from '../lib/localized';
 import { getCheckoutSummary } from '../lib/orderApi';
@@ -88,6 +88,7 @@ export default function CartPage() {
                     <QuantityStepper
                       value={item.qty}
                       max={item.maxStock}
+                      min={itemMinQty(item)}
                       onChange={(qty) => updateQty(item.id, qty)}
                     />
                     <span className="font-bold text-content" dir="ltr">

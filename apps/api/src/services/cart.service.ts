@@ -49,7 +49,7 @@ export async function addCartItem(
 ): Promise<CartDto> {
   const product = await prisma.product.findFirst({
     where: { id: productId, ...(await publicProductWhereAsync()) },
-    select: { id: true, stock: true, isActive: true },
+    select: { id: true, stock: true, isActive: true, minOrderQty: true },
   });
   if (!product) {
     throw AppError.notFound('Product not found', ErrorCodes.PRODUCT_NOT_FOUND);
@@ -75,7 +75,8 @@ export async function addCartItem(
     where: { cartId, productId, variantId: variantId ?? undefined },
   });
 
-  const nextQty = Math.min(maxStock, (existing?.qty ?? 0) + qty);
+  const minQty = Math.min(product.minOrderQty, maxStock);
+  const nextQty = Math.min(maxStock, Math.max(minQty, (existing?.qty ?? 0) + qty));
 
   if (existing) {
     await prisma.cartItem.update({ where: { id: existing.id }, data: { qty: nextQty } });
@@ -96,7 +97,7 @@ export async function updateCartItem(
   const cartId = await getOrCreateCartId(userId);
   const item = await prisma.cartItem.findFirst({
     where: { id: itemId, cartId },
-    include: { product: { select: { stock: true } } },
+    include: { product: { select: { stock: true, minOrderQty: true } } },
   });
   if (!item) {
     throw AppError.notFound('Cart item not found', ErrorCodes.CART_ITEM_NOT_FOUND);
@@ -109,7 +110,7 @@ export async function updateCartItem(
     });
     maxStock = variant?.stock ?? 0;
   }
-  await prisma.cartItem.update({ where: { id: itemId }, data: { qty: Math.min(maxStock, qty) } });
+  await prisma.cartItem.update({ where: { id: itemId }, data: { qty: Math.min(maxStock, Math.max(Math.min(item.product.minOrderQty, maxStock), qty)) } });
   return listCart(userId);
 }
 

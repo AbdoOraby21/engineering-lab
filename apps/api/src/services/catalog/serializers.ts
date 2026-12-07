@@ -136,6 +136,7 @@ export function toProductCard(
     compareAtPrice: product.compareAtPrice,
     discountPercent: discountPercent(product.price, product.compareAtPrice),
     stock: product.stock,
+    minOrderQty: product.minOrderQty ?? 1,
     isFeatured: product.isFeatured,
     isNew: product.isNew,
     isBundle: product.type === 'BUNDLE',

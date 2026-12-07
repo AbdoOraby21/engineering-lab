@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ShoppingCart, Trash2, Truck, X } from 'lucide-react';
-import { cartCount, cartSubtotal, useCartStore } from '../../stores/cart.store';
+import { cartCount, cartSubtotal, itemMinQty, useCartStore } from '../../stores/cart.store';
 import { formatEGP } from '../../lib/format';
 import { getCurrentLang, pick } from '../../lib/localized';
 import QuantityStepper from '../ui/QuantityStepper';
@@ -107,7 +107,7 @@ export default function CartDrawer() {
                         </p>
                       ) : null}
                       <div className="mt-2 flex items-center justify-between gap-2">
-                        <QuantityStepper value={item.qty} max={item.maxStock} small onChange={(qty) => updateQty(item.id, qty)} />
+                        <QuantityStepper value={item.qty} max={item.maxStock} min={itemMinQty(item)} small onChange={(qty) => updateQty(item.id, qty)} />
                         <span className="text-sm font-bold text-content" dir="ltr">
                           {formatEGP(item.price * item.qty, currentLang)}
                         </span>

@@ -233,6 +233,7 @@ model Product {
   stock             Int              @default(0)
   reservedStock     Int              @default(0)
   lowStockThreshold Int              @default(5)
+  minOrderQty       Int              @default(1)
   weightGrams       Int?
   brandId           String?
   categoryId        String

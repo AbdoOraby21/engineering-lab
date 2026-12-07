@@ -352,7 +352,8 @@
     "zoom": "Zoom image",
     "share": "Share",
     "linkCopied": "Link copied",
-    "datasheet": "Datasheet"
+    "datasheet": "Datasheet",
+    "minOrder": "Minimum order: {{count}} pcs"
   },
   "support": {
     "backToTickets": "Back to tickets",

@@ -42,10 +42,15 @@ function ProductRow({ product }: { product: AdminProductCardDto }) {
   const [price, setPrice] = useState(String(product.price / 100));
   const [stock, setStock] = useState(String(product.stock));
   const [active, setActive] = useState(product.isActive);
+  const [minQty, setMinQty] = useState(String(product.minOrderQty ?? 1));
 
   const save = useMutation({
     mutationFn: async () => {
-      await api.patch(`/admin/products/${product.id}`, { price: toPiasters(price), isActive: active });
+      await api.patch(`/admin/products/${product.id}`, {
+        price: toPiasters(price),
+        isActive: active,
+        minOrderQty: Math.max(1, Math.floor(Number(minQty) || 1)),
+      });
       const delta = Number(stock) - product.stock;
       if (delta !== 0) {
         await api.post(`/admin/products/${product.id}/stock-adjustments`, { delta });
@@ -100,6 +105,10 @@ function ProductRow({ product }: { product: AdminProductCardDto }) {
         {tr('الكمية', 'Stock')}
         <input className="input mt-1" type="number" min="0" step="1" required value={stock} onChange={(e) => setStock(e.target.value)} />
       </label>
+      <label className="w-28 text-xs text-muted">
+        {tr('أقل كمية للطلب', 'Min order qty')}
+        <input className="input mt-1" type="number" min="1" step="1" required value={minQty} onChange={(e) => setMinQty(e.target.value)} />
+      </label>
       <label className="flex items-center gap-2 pb-3 text-xs text-muted">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         {tr('ظاهر', 'Visible')}
@@ -124,6 +133,7 @@ function NewProductForm({ categories, onDone }: { categories: CategoryDto[]; onD
         categoryId: text('categoryId'),
         price: toPiasters(text('price')),
         stock: Number(text('stock')),
+        minOrderQty: Math.max(1, Math.floor(Number(text('minOrderQty')) || 1)),
         descriptionAr: text('descriptionAr'),
         descriptionEn: text('descriptionEn'),
         isActive: true,
@@ -164,6 +174,7 @@ function NewProductForm({ categories, onDone }: { categories: CategoryDto[]; onD
       <label>{tr('الصورة', 'Image')}<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="input mt-1" /></label>
       <label>{tr('السعر (جنيه)', 'Price (EGP)')}<input name="price" type="number" min="0.01" step="0.01" className="input mt-1" required /></label>
       <label>{tr('الكمية', 'Stock')}<input name="stock" type="number" min="0" step="1" className="input mt-1" required /></label>
+      <label>{tr('أقل كمية للطلب', 'Min order qty')}<input name="minOrderQty" type="number" min="1" step="1" defaultValue={1} className="input mt-1" required /></label>
       <label>{tr('الوصف بالعربي', 'Arabic description')}<textarea name="descriptionAr" className="input mt-1" dir="rtl" rows={3} required /></label>
       <label>{tr('الوصف بالإنجليزي', 'English description')}<textarea name="descriptionEn" className="input mt-1" dir="ltr" rows={3} required /></label>
       <button type="submit" className="btn-primary md:col-span-2" disabled={create.isPending}>
@@ -220,7 +231,7 @@ export default function ProductsPage() {
       {products.isError ? <p className="text-red-400">{tr('تعذر تحميل المنتجات', 'Could not load products')}</p> : null}
       {products.data?.items.map((product) => (
         // Remount when the server values change so the inputs never show stale numbers.
-        <ProductRow key={`${product.id}-${product.price}-${product.stock}-${product.isActive}`} product={product} />
+        <ProductRow key={`${product.id}-${product.price}-${product.stock}-${product.isActive}-${product.minOrderQty ?? 1}`} product={product} />
       ))}
       {totalPages > 1 ? (
         <div className="flex items-center justify-center gap-3 text-sm text-muted">
