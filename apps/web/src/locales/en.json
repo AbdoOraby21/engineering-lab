@@ -443,6 +443,8 @@
     "clearFailed": "Failed to clear cart"
   },
   "checkout": {
+    "orderNote": "Order notes (optional)",
+    "orderNotePlaceholder": "Anything we should know about your order or delivery…",
     "title": "Checkout",
     "loginRequired": "Please log in to check out",
     "deliverTo": "Deliver to",
@@ -470,6 +472,7 @@
     "couponPlaceholder": "Enter coupon code"
   },
   "order": {
+    "customerNote": "Your order note",
     "title": "Order",
     "orderNumber": "Order #{number}",
     "loginRequired": "Please log in to view orders",

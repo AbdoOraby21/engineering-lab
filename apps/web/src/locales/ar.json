@@ -443,6 +443,8 @@
     "clearFailed": "فشل تفريغ سلة التسوق"
   },
   "checkout": {
+    "orderNote": "ملاحظات على الطلب (اختياري)",
+    "orderNotePlaceholder": "اكتب أي ملاحظة عن الطلب أو التوصيل…",
     "title": "إتمام الشراء",
     "loginRequired": "الرجاء تسجيل الدخول لإتمام الشراء",
     "deliverTo": "التوصيل إلى",
@@ -470,6 +472,7 @@
     "couponPlaceholder": "أدخل رمز الكوبون"
   },
   "order": {
+    "customerNote": "ملاحظاتك على الطلب",
     "title": "الطلب",
     "orderNumber": "الطلب #{number}",
     "loginRequired": "الرجاء تسجيل الدخول لعرض الطلبات",

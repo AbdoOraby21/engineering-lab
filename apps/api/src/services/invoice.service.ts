@@ -215,6 +215,71 @@ export function visualArabic(text: string): string {
   return out.reverse().join('');
 }
 
+/** Greedy word wrap; words wider than the line are split by character. */
+export function wrapLine(text: string, maxWidth: number, measure: (t: string) => number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (measure(candidate) <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = '';
+    for (const char of word) {
+      if (line && measure(line + char) > maxWidth) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/**
+ * PDFKit has no bidi support and reorders a whole string by one script, which mirrors digits and
+ * Latin words inside Arabic. Split a line into single-direction runs, listed in drawing order
+ * (from the paragraph's starting edge). Arabic is drawn word by word; neighbouring LTR words
+ * stay together so "Arduino Uno" keeps its order.
+ */
+export function bidiRuns(line: string, rtl: boolean): { text: string; spaceAfter: boolean }[] {
+  const atoms: { text: string; rtl: boolean; spaceAfter: boolean }[] = [];
+  for (const word of line.split(/\s+/).filter(Boolean)) {
+    const parts =
+      word.match(/[\u0621-\u065F\u0670-\u06D3]+|[A-Za-z0-9\u0660-\u0669]+(?:[^\s\u0600-\u06FF]+[A-Za-z0-9\u0660-\u0669]+)*|./gu) ?? [];
+    parts.forEach((text, index) => {
+      const strongLtr = /[A-Za-z0-9\u0660-\u0669]/.test(text);
+      const strongRtl = /[\u0621-\u065F\u0670-\u06D3]/.test(text);
+      atoms.push({ text, rtl: strongRtl || (!strongLtr && rtl), spaceAfter: index === parts.length - 1 });
+    });
+  }
+
+  // Group neighbours by direction, then order each group for drawing.
+  const groups: (typeof atoms)[] = [];
+  for (const atom of atoms) {
+    const group = groups[groups.length - 1];
+    if (group && group[0]!.rtl === atom.rtl) group.push(atom);
+    else groups.push([atom]);
+  }
+
+  return groups.flatMap((group) => {
+    const groupRtl = group[0]!.rtl;
+    if (!groupRtl) {
+      const text = group.map((a, i) => a.text + (a.spaceAfter && i < group.length - 1 ? ' ' : '')).join('');
+      return [{ text, spaceAfter: group[group.length - 1]!.spaceAfter }];
+    }
+    if (rtl) return group;
+    // Arabic quoted inside an English line: draw its words last-to-first.
+    return [...group].reverse().map((a, i, all) => ({
+      text: a.text,
+      spaceAfter: i === all.length - 1 ? group[group.length - 1]!.spaceAfter : all[i + 1]!.spaceAfter,
+    }));
+  });
+}
+
 export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
   const cached = cachedPdfBytes(order.orderNumber);
   if (cached) {
@@ -389,6 +454,43 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
       doc.moveTo(R - 280, y - 2).lineTo(R, y - 2).lineWidth(0.8).strokeColor(BRAND).stroke();
       y += 6;
       totalRow('Total', 'الإجمالي', order.total, true);
+
+      // Customer note: wrapped by hand so Arabic word order survives across lines.
+      const note = order.customerNote?.trim();
+      if (note) {
+        const bottom = doc.page.height - 80;
+        const ensureRoom = (needed: number) => {
+          if (y + needed > bottom) {
+            doc.addPage();
+            y = M;
+          }
+        };
+        y += 12;
+        ensureRoom(32);
+        left('Notes', y, { bold: true, color: BRAND });
+        right('ملاحظات', y, { bold: true, color: BRAND });
+        y += 18;
+        doc.font('EL-Regular').fontSize(9.5);
+        for (const paragraph of note.split(/\r?\n/)) {
+          // The first Arabic or Latin letter decides the paragraph direction.
+          const rtl = /^[^A-Za-z\u0621-\u064A]*[\u0621-\u064A]/.test(paragraph);
+          const measure = (t: string) => doc.widthOfString(t);
+          for (const line of wrapLine(paragraph, R - L, measure)) {
+            ensureRoom(15);
+            const runs = bidiRuns(line, rtl);
+            const space = measure(' ');
+            let x = rtl ? R : L;
+            for (const run of runs) {
+              const width = measure(run.text);
+              if (rtl) x -= width;
+              doc.fillColor('#0F172A').text(run.text, x, y, { lineBreak: false });
+              const gap = run.spaceAfter ? space : 0;
+              x = rtl ? x - gap : x + width + gap;
+            }
+            y += 15;
+          }
+        }
+      }
 
       // Footer
       put(`${storeName}  |  Thank you for your order  |  شكراً لتسوقكم معنا`, L, doc.page.height - 56, {

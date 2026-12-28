@@ -73,6 +73,7 @@ router.get(
         status: o.status,
         paymentMethod: o.paymentMethod,
         total: o.total,
+        customerNote: o.customerNote,
         createdAt: o.createdAt.toISOString(),
         paymentDeadlineAt: o.paymentDeadlineAt?.toISOString() ?? null,
       })),

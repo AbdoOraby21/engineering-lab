@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shapeArabic } from '../../src/services/invoice.service.js';
+import { bidiRuns, shapeArabic, wrapLine } from '../../src/services/invoice.service.js';
 import { availableStock } from '../../src/services/inventory.service.js';
 
 describe('shapeArabic (invoice Arabic shaping)', () => {
@@ -46,5 +46,20 @@ describe('availableStock (bundle stock deduction)', () => {
     expect(
       availableStock({ type: 'SIMPLE', stock: 10, reservedStock: 6, bundleItems: [] }),
     ).toBe(4);
+  });
+});
+
+describe('invoice customer note layout', () => {
+  it('keeps digits and Latin words readable inside Arabic', () => {
+    expect(bidiRuns('عمارة 12 مع Arduino Uno', true).map((run) => run.text)).toEqual([
+      'عمارة',
+      '12',
+      'مع',
+      'Arduino Uno',
+    ]);
+  });
+
+  it('wraps long notes and splits oversized words', () => {
+    expect(wrapLine('aaa bbb cccccccc', 5, (text) => text.length)).toEqual(['aaa', 'bbb', 'ccccc', 'ccc']);
   });
 });
