@@ -14,6 +14,7 @@ interface AdminOrder {
   status: string;
   paymentMethod: string;
   total: number;
+  customerNote: string | null;
   createdAt: string;
 }
 interface Proof {
@@ -189,6 +190,11 @@ export default function OrdersPage() {
                 </button>
               ))}
             </div>
+            {order.customerNote ? (
+              <p className="w-full whitespace-pre-wrap break-words rounded-lg border border-line bg-surface/30 p-3" dir="auto">
+                <b>{tr('ملاحظات العميل: ', 'Customer note: ')}</b>{order.customerNote}
+              </p>
+            ) : null}
           </div>
         ))}
         {(orders.data?.pagination.totalPages ?? 1) > 1 ? (

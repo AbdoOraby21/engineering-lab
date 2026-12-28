@@ -38,6 +38,7 @@ export default function CheckoutPage() {
   const [addressId, setAddressId] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VODAFONE_CASH');
   const [couponCode, setCouponCode] = useState('');
+  const [customerNote, setCustomerNote] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const cartQuery = useQuery({
     queryKey: ['cart'],
@@ -129,7 +130,7 @@ export default function CheckoutPage() {
     placeOrderMutation.mutate({
       addressId,
       paymentMethod,
-      customerNote: null,
+      customerNote: customerNote.trim() || null,
       idempotencyKey: `checkout-${Date.now()}`,
     });
   };
@@ -255,6 +256,23 @@ export default function CheckoutPage() {
               <p className="text-sm text-muted">{t('checkout.proofNoticeDetail')}</p>
             </section>
           ) : null}
+
+          <section className="card p-6">
+            <label htmlFor="customerNote" className="block text-lg font-bold text-content mb-4">
+              {t('checkout.orderNote')}
+            </label>
+            <textarea
+              id="customerNote"
+              rows={3}
+              maxLength={500}
+              dir="auto"
+              className="input resize-none"
+              placeholder={t('checkout.orderNotePlaceholder')}
+              value={customerNote}
+              onChange={(e) => setCustomerNote(e.target.value)}
+            />
+            <p className="mt-1 text-xs text-muted text-end" dir="ltr">{customerNote.length}/500</p>
+          </section>
 
           <div className="mt-6">
             <label className="flex items-center gap-2 text-sm text-content cursor-pointer">

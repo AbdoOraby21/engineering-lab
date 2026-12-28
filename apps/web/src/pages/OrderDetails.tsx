@@ -178,6 +178,13 @@ export default function OrderDetailsPage() {
               </table>
             </div>
           </section>
+
+          {order.customerNote ? (
+            <section className="card p-5">
+              <h2 className="text-lg font-bold text-content mb-3">{t('order.customerNote')}</h2>
+              <p className="whitespace-pre-wrap break-words text-sm text-muted" dir="auto">{order.customerNote}</p>
+            </section>
+          ) : null}
         </div>
 
         <div className="lg:col-span-1 space-y-4">
