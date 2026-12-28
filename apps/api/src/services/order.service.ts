@@ -127,7 +127,7 @@ function buildOrderDto(order: OrderInputForDto): OrderDto {
     orderNumber: order.orderNumber,
     status: order.status,
     paymentMethod: order.paymentMethod,
-    addressSnapshot: null,
+    addressSnapshot: order.addressSnapshot,
     contactName: order.contactName,
     contactPhone: order.contactPhone,
     contactEmail: order.contactEmail,

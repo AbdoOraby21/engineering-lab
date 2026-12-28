@@ -121,7 +121,7 @@ function shapeSegments(text: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Fonts: DejaVu Sans (covers Arabic presentation forms) embedded in the bundle
+// Fonts: IBM Plex Sans Arabic (Arabic + Latin), embedded in the bundle
 // so invoice generation works on read-only serverless filesystems.
 // ---------------------------------------------------------------------------
 
@@ -160,7 +160,7 @@ async function settingString(key: string, fallback: string): Promise<string> {
 const invoiceCacheDir = join(env.UPLOAD_DIR, 'invoices');
 
 function cachePath(orderNumber: string): string {
-  return join(invoiceCacheDir, `${orderNumber}.pdf`);
+  return join(invoiceCacheDir, `${orderNumber}-v2.pdf`);
 }
 
 function cachedPdfBytes(orderNumber: string): Buffer | null {
@@ -239,6 +239,20 @@ export function wrapLine(text: string, maxWidth: number, measure: (t: string) =>
   return lines;
 }
 
+const MIRRORED: Record<string, string> = {
+  '(': ')',
+  ')': '(',
+  '[': ']',
+  ']': '[',
+  '«': '»',
+  '»': '«',
+};
+
+/** The first Arabic or Latin letter decides a paragraph's direction. */
+function isRtlText(text: string): boolean {
+  return /^[^A-Za-z\u0621-\u064A]*[\u0621-\u064A]/.test(text);
+}
+
 /**
  * PDFKit has no bidi support and reorders a whole string by one script, which mirrors digits and
  * Latin words inside Arabic. Split a line into single-direction runs, listed in drawing order
@@ -253,7 +267,12 @@ export function bidiRuns(line: string, rtl: boolean): { text: string; spaceAfter
     parts.forEach((text, index) => {
       const strongLtr = /[A-Za-z0-9\u0660-\u0669]/.test(text);
       const strongRtl = /[\u0621-\u065F\u0670-\u06D3]/.test(text);
-      atoms.push({ text, rtl: strongRtl || (!strongLtr && rtl), spaceAfter: index === parts.length - 1 });
+      const atomRtl = strongRtl || (!strongLtr && rtl);
+      atoms.push({
+        text: atomRtl && !strongRtl ? (MIRRORED[text] ?? text) : text,
+        rtl: atomRtl,
+        spaceAfter: index === parts.length - 1,
+      });
     });
   }
 
@@ -328,27 +347,45 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
       const BRAND = '#0F766E';
       const MUTED = '#64748B';
 
-      // One-line text helpers (never wrap, never auto-paginate).
+      // Every string goes through bidiRuns so Arabic, digits and Latin keep their order.
+      const useFont = (opts: { bold?: boolean; size?: number }) =>
+        doc.font(opts.bold ? 'EL-Bold' : 'EL-Regular').fontSize(opts.size ?? 9.5);
+      const measure = (t: string) => doc.widthOfString(t);
+      const layout = (text: string) => {
+        const rtl = isRtlText(text);
+        const runs = bidiRuns(text, rtl);
+        const width = runs.reduce(
+          (sum, run, i) => sum + measure(run.text) + (run.spaceAfter && i < runs.length - 1 ? measure(' ') : 0),
+          0,
+        );
+        return { rtl, runs, width };
+      };
+      const drawAt = ({ rtl, runs, width }: ReturnType<typeof layout>, start: number, y: number) => {
+        let x = rtl ? start + width : start;
+        for (const run of runs) {
+          const runWidth = measure(run.text);
+          if (rtl) x -= runWidth;
+          doc.text(run.text, x, y, { lineBreak: false });
+          const gap = run.spaceAfter ? measure(' ') : 0;
+          x = rtl ? x - gap : x + runWidth + gap;
+        }
+      };
+      // One line (never wraps); " | " separates the English and Arabic halves of a label.
       const put = (
         text: string,
         x: number,
         y: number,
         opts: { w: number; align: 'left' | 'right' | 'center'; bold?: boolean; size?: number; color?: string },
       ) => {
-        doc.font(opts.bold ? 'EL-Bold' : 'EL-Regular').fontSize(opts.size ?? 9.5).fillColor(opts.color ?? '#0F172A');
-        // Mixed English | Arabic strings are drawn as separate pieces so each
-        // piece is shaped and ordered on its own.
-        const pieces = text.split(' | ').map((piece) =>
-          /[\u0600-\u06FF]/.test(piece) ? piece.replace(/ /g, '\u2002') : piece,
-        );
+        useFont(opts).fillColor(opts.color ?? '#0F172A');
+        const pieces = text.split(' | ').map(layout);
         const gap = 8;
-        const widths = pieces.map((piece) => doc.widthOfString(piece));
-        const total = widths.reduce((sum, w) => sum + w, 0) + gap * (pieces.length - 1);
+        const total = pieces.reduce((sum, p) => sum + p.width, 0) + gap * (pieces.length - 1);
         let cursor = opts.align === 'left' ? x : opts.align === 'right' ? x + opts.w - total : x + (opts.w - total) / 2;
-        pieces.forEach((piece, index) => {
-          doc.text(piece, cursor, y, { lineBreak: false });
-          cursor += widths[index]! + gap;
-        });
+        for (const piece of pieces) {
+          drawAt(piece, cursor, y);
+          cursor += piece.width + gap;
+        }
       };
       const left = (t: string, y: number, o: { bold?: boolean; size?: number; color?: string; w?: number } = {}) =>
         put(t, L, y, { ...o, w: o.w ?? 240, align: 'left' });
@@ -387,12 +424,18 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
       };
       metaRow('Invoice #', order.orderNumber, 'رقم الفاتورة');
       metaRow('Date', date.toLocaleDateString('en-GB'), 'التاريخ');
-      metaRow('Payment method', order.paymentMethod, 'طريقة الدفع');
+      const payment = {
+        VODAFONE_CASH: 'Vodafone Cash | فودافون كاش',
+        INSTAPAY: 'InstaPay | إنستاباي',
+        COD: 'Cash on delivery | الدفع عند الاستلام',
+      }[order.paymentMethod];
+      metaRow('Payment method', payment, 'طريقة الدفع');
       y += 10;
 
       // Bill to
       const snap = (order.addressSnapshot ?? {}) as Record<string, unknown>;
-      const addr = [snap.building, snap.street, snap.city, snap.governorate].filter(Boolean).join(', ');
+      const parts = [snap.building, snap.street, snap.city, snap.governorate].filter(Boolean).map(String);
+      const addr = parts.join(parts.some((part) => isRtlText(part)) ? '، ' : ', ');
       left('Bill to', y, { bold: true, color: BRAND });
       right('العميل', y, { bold: true, color: BRAND });
       y += 16;
@@ -403,8 +446,11 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
       put(order.contactPhone, L, y, { w: R - L, align: 'left', color: MUTED });
       y += 14;
       if (addr) {
-        put(addr, L, y, { w: R - L, align: 'left', color: MUTED });
-        y += 14;
+        useFont({});
+        for (const line of wrapLine(addr, R - L, measure)) {
+          put(line, L, y, { w: R - L, align: 'left', color: MUTED });
+          y += 15;
+        }
       }
       y += 12;
 
@@ -422,20 +468,23 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
       header(y);
       y += 24;
       for (const [i, item] of order.items.entries()) {
-        if (y > doc.page.height - 190) {
+        useFont({ size: 8.5 });
+        const nameLines = wrapLine(item.nameAr || item.nameEn, col.qty - col.name - 8, measure);
+        const skuLines = wrapLine(item.sku, col.name - col.sku - 6, measure);
+        const extra = (Math.max(nameLines.length, skuLines.length, 1) - 1) * 13;
+        if (y + extra > doc.page.height - 190) {
           doc.addPage();
           y = M;
           header(y);
           y += 24;
         }
-        const name = item.nameAr || item.nameEn;
         put(String(i + 1), col.no, y, { w: 20, align: 'left', size: 8.5 });
-        put(item.sku, col.sku, y, { w: 70, align: 'left', size: 8.5 });
-        put(name, col.name, y, { w: 200, align: 'left', size: 8.5 });
+        skuLines.forEach((line, n) => put(line, col.sku, y + n * 13, { w: 70, align: 'left', size: 8.5 }));
+        nameLines.forEach((line, n) => put(line, col.name, y + n * 13, { w: 200, align: 'left', size: 8.5 }));
         put(String(item.qty), col.qty, y, { w: 56, align: 'right', size: 8.5 });
         put(formatEGP(item.unitPrice), col.unit, y, { w: 76, align: 'right', size: 8.5 });
         put(formatEGP(item.lineTotal), col.total, y, { w: 70, align: 'right', size: 8.5 });
-        y += 18;
+        y += 19 + extra;
         doc.moveTo(L, y - 4).lineTo(R, y - 4).lineWidth(0.4).strokeColor('#E2E8F0').stroke();
       }
 
@@ -470,24 +519,13 @@ export async function generateInvoicePdf(order: OrderDto): Promise<Buffer> {
         left('Notes', y, { bold: true, color: BRAND });
         right('ملاحظات', y, { bold: true, color: BRAND });
         y += 18;
-        doc.font('EL-Regular').fontSize(9.5);
         for (const paragraph of note.split(/\r?\n/)) {
-          // The first Arabic or Latin letter decides the paragraph direction.
-          const rtl = /^[^A-Za-z\u0621-\u064A]*[\u0621-\u064A]/.test(paragraph);
-          const measure = (t: string) => doc.widthOfString(t);
+          const align = isRtlText(paragraph) ? right : left;
+          useFont({});
           for (const line of wrapLine(paragraph, R - L, measure)) {
-            ensureRoom(15);
-            const runs = bidiRuns(line, rtl);
-            const space = measure(' ');
-            let x = rtl ? R : L;
-            for (const run of runs) {
-              const width = measure(run.text);
-              if (rtl) x -= width;
-              doc.fillColor('#0F172A').text(run.text, x, y, { lineBreak: false });
-              const gap = run.spaceAfter ? space : 0;
-              x = rtl ? x - gap : x + width + gap;
-            }
-            y += 15;
+            ensureRoom(16);
+            align(line, y, { w: R - L });
+            y += 16;
           }
         }
       }
